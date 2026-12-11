@@ -1,0 +1,9 @@
+digraph { graph [bgcolor="#ffffff",pad=0.17,nodesep=0.3,ranksep=0.48]; node [fontname="Microsoft YaHei",fontsize=11]; edge [fontname="Microsoft YaHei",color="#506a68",fontsize=9,arrowsize=.7]; rankdir=TB; node [shape=box,style="rounded,filled",fillcolor="#eef6f5",color="#79a89a",margin=".14,.1"]; 
+      lock [label="① 校验 JWT 后锁定图书行"];
+      stock [label="② 计算未归还量并核验读者"];
+      outcome [label="库存可用？",shape=diamond];
+      no [label="否 · 返回 409",fillcolor="#f9eee7"];
+      yes [label="是 · 写入借阅和日志"];
+      finish [label="提交事务 · 返回 201"];
+      lock -> stock -> outcome; outcome -> no; outcome -> yes -> finish;
+   }

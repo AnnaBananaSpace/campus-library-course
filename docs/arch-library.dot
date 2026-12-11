@@ -1,0 +1,7 @@
+digraph { graph [bgcolor="#ffffff",pad=0.17,nodesep=0.3,ranksep=0.48]; node [fontname="Microsoft YaHei",fontsize=11]; edge [fontname="Microsoft YaHei",color="#506a68",fontsize=9,arrowsize=.7]; rankdir=LR; node [shape=box,style="rounded,filled",fillcolor="#eef6f5",color="#79a89a",margin=".14,.1"]; 
+      ui [label="浏览器\nVue 3 · Element Plus · ECharts"];
+      proxy [label="独立前端服务\nVite / Nginx"];
+      flask [label="独立 Flask REST 服务\n认证 · 目录 · 借阅 · 看板"];
+      db [label="MySQL · InnoDB\n业务表与日志",shape=cylinder];
+      ui -> proxy [label="同源请求"]; proxy -> flask [label="/api/v1 · JSON / PDF"]; flask -> db [label="SQLAlchemy"];
+   }

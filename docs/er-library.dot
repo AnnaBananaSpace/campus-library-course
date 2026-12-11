@@ -1,0 +1,16 @@
+digraph { graph [bgcolor="#ffffff",pad=0.17,nodesep=0.3,ranksep=0.48]; node [fontname="Microsoft YaHei",fontsize=11]; edge [fontname="Microsoft YaHei",color="#506a68",fontsize=9,arrowsize=.7]; rankdir=TB; roles [shape=record,margin=".19,.10",style=filled,fillcolor="#edf7f3",color="#70988f",label="{roles|id PK\lcode UQ · label\l}"];
+menus [shape=record,margin=".19,.10",style=filled,fillcolor="#edf7f3",color="#70988f",label="{menus|id PK\lcode UQ · label · position\l}"];
+role_menus [shape=record,margin=".19,.10",style=filled,fillcolor="#edf7f3",color="#70988f",label="{role_menus|role_id PK FK\lmenu_id PK FK\l}"];
+users [shape=record,margin=".19,.10",style=filled,fillcolor="#edf7f3",color="#70988f",label="{users|id PK\lusername UQ · display_name\lpassword_hash · role_id FK\l}"];
+categories [shape=record,margin=".19,.10",style=filled,fillcolor="#edf7f3",color="#70988f",label="{categories|id PK\lname UQ\l}"];
+books [shape=record,margin=".19,.10",style=filled,fillcolor="#edf7f3",color="#70988f",label="{books|id PK · isbn UQ\ltitle · author · publisher\lpublished_on · category_id FK\lowner_id FK · stock_total · archived\lsummary · attachment_name · attachment\lcreated_at\l}"];
+loans [shape=record,margin=".19,.10",style=filled,fillcolor="#edf7f3",color="#70988f",label="{loans|id PK\lbook_id FK · reader_id FK · operator_id FK\lborrowed_on · due_on · returned_on · note\l}"];
+audit_logs [shape=record,margin=".19,.10",style=filled,fillcolor="#edf7f3",color="#70988f",label="{audit_logs|id PK\lactor_id FK · action · subject · created_at\l}"];
+
+   {rank=same; roles; menus;}
+   roles -> role_menus [label="1:N"]; menus -> role_menus [label="1:N"];
+   roles -> users [label="1:N"]; {rank=same; users; categories;}
+   users -> books [label="责任人 1:N"]; categories -> books [label="1:N"];
+   users -> audit_logs [label="操作人 1:N"]; users -> loans [label="读者／经办人 1:N"];
+   books -> loans [label="1:N"]; {rank=same; loans; audit_logs;}
+   }

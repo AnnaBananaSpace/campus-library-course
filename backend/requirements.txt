@@ -1,0 +1,6 @@
+Flask==2.3.3
+SQLAlchemy>=2.0,<2.1
+PyMySQL>=1.1,<2
+PyJWT>=2.10,<3
+cryptography>=44
+waitress>=3,<4
