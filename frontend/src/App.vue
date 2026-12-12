@@ -110,20 +110,37 @@ function selectFile(event) {
     ElMessage.error('请选择不超过 5 MiB 的 PDF')
   } else uploadFile.value = file
 }
+function validIsbn(raw) {
+  const text = raw.trim().toUpperCase()
+  if (!/^[0-9]+(?:-[0-9]+)*-?X?$/.test(text) || text.endsWith('-')) return false
+  const isbn = text.replaceAll('-', '')
+  const digits = [...isbn].map(c => c === 'X' ? 10 : Number(c))
+  if (/^[0-9]{9}[0-9X]$/.test(isbn)) {
+    return isbn !== '0000000000' && digits.reduce((sum, n, i) => sum + n * (10 - i), 0) % 11 === 0
+  }
+  return /^97[89][0-9]{10}$/.test(isbn) &&
+    digits.reduce((sum, n, i) => sum + n * (i % 2 ? 3 : 1), 0) % 10 === 0
+}
 async function submitBook() {
   const value = edit.value
   if (![value.isbn, value.title, value.author, value.publisher, value.published_on, value.category_id, value.stock_total].every(x => String(x || '').trim())) {
     ElMessage.error('请填写全部必填字段')
     return
   }
+  if (!validIsbn(value.isbn)) {
+    ElMessage.error('ISBN 格式或校验位错误，请核对书号')
+    return
+  }
   saving.value = true
+  let saved = false
   try {
     const result = await api(value.id ? '/books/' + value.id : '/books', { method: value.id ? 'PUT' : 'POST', data: value })
     edit.value.id = result.id
+    saved = true
     if (uploadFile.value) await api('/books/' + result.id + '/attachment', { method: 'POST', file: uploadFile.value })
     dialog.value = ''
     ElMessage.success('图书已保存')
-  } catch (err) { ElMessage.error(err.message) }
+  } catch (err) { ElMessage.error(saved ? '书目已保存，附件未更新。' + err.message : err.message) }
   finally { saving.value = false; await refresh() }
 }
 async function attachment(book) {
@@ -276,7 +293,7 @@ const dialogTitles = { bookEdit: '图书信息', loanEdit: '借阅登记', bookD
     <el-dialog :model-value="!!dialog" :title="dialogTitles[dialog]" width="min(720px, 94vw)" :close-on-click-modal="false" @close="dialog=''">
       <el-form v-if="dialog==='bookEdit'" class="edit-grid" label-position="top" @submit.prevent="submitBook">
         <el-form-item label="书名" required><el-input v-model="edit.title" maxlength="160" /></el-form-item>
-        <el-form-item label="ISBN" required><el-input v-model="edit.isbn" maxlength="20" /></el-form-item>
+        <el-form-item label="ISBN" required><el-input v-model="edit.isbn" aria-label="ISBN" placeholder="ISBN-10 或 ISBN-13" maxlength="20" /></el-form-item>
         <el-form-item label="作者" required><el-input v-model="edit.author" maxlength="120" /></el-form-item>
         <el-form-item label="出版社" required><el-input v-model="edit.publisher" maxlength="120" /></el-form-item>
         <el-form-item label="出版日期" required><el-date-picker v-model="edit.published_on" value-format="YYYY-MM-DD" type="date" /></el-form-item>

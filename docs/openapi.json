@@ -542,7 +542,8 @@
                 "properties": {
                   "isbn": {
                     "type": "string",
-                    "maxLength": 20
+                    "maxLength": 20,
+                    "description": "ISBN-10 或 978/979 开头的 ISBN-13，可分段，校验末位后去除连字符并转大写。"
                   },
                   "title": {
                     "type": "string",
@@ -762,7 +763,8 @@
                 "properties": {
                   "isbn": {
                     "type": "string",
-                    "maxLength": 20
+                    "maxLength": 20,
+                    "description": "ISBN-10 或 978/979 开头的 ISBN-13，可分段，校验末位后去除连字符并转大写。"
                   },
                   "title": {
                     "type": "string",
@@ -972,7 +974,7 @@
       ],
       "post": {
         "summary": "上传 PDF 附件（最多 5 MiB）",
-        "description": "管理员或馆员",
+        "description": "管理员或馆员。仅允许结构可读、未加密、至少一页的 PDF。校验失败时保留原附件。",
         "requestBody": {
           "required": true,
           "content": {
@@ -1004,7 +1006,7 @@
             }
           },
           "400": {
-            "description": "输入错误",
+            "description": "PDF 文件名、大小或文档结构无效",
             "content": {
               "application/json": {
                 "schema": {

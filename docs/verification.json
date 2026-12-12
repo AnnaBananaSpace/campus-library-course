@@ -1,6 +1,7 @@
 {
   "groups": [
     "登录、令牌校验及角色权限",
+    "ISBN-10、ISBN-13 校验及格式归一化",
     "图书增删改查、模糊筛选及输入冲突",
     "PDF 校验、上传和下载",
     "并发抢借最后一册仅一人成交，读者数据隔离",
@@ -10,7 +11,15 @@
   "requests": 120,
   "concurrency": 8,
   "errors": 0,
-  "p50_ms": 33.41,
-  "p95_ms": 92.64,
-  "throughput_rps": 203.1
+  "p50_ms": 36.12,
+  "p95_ms": 130.18,
+  "throughput_rps": 175.8,
+  "regression": {
+    "invalid_isbn": 400,
+    "header_only_pdf": 400,
+    "valid_pdf": 201,
+    "attachment_preserved": true,
+    "chromium_isbn_check": true
+  },
+  "environment": "Windows, MySQL 8.0.37, Flask 2.3.3, 10 books / 76 loans, 8 warm-up requests"
 }

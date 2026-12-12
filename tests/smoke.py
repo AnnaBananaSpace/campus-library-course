@@ -1,6 +1,8 @@
 """Run against a dedicated demo instance. It creates and removes its own records."""
 import concurrent.futures
 from datetime import date, timedelta
+from io import BytesIO
+from pypdf import PdfWriter
 import json
 import os
 from pathlib import Path
@@ -41,6 +43,17 @@ def record(label):
     RESULTS.append(label)
 
 
+def sample_pdf(pages=1, encrypted=False):
+    writer = PdfWriter()
+    for _ in range(pages):
+        writer.add_blank_page(width=595, height=842)
+    if encrypted:
+        writer.encrypt("test-only")
+    buffer = BytesIO()
+    writer.write(buffer)
+    return buffer.getvalue()
+
+
 def main():
     call("/health")
     call("/books", expected=401)
@@ -52,29 +65,40 @@ def main():
     call("/dashboard", token=reader, expected=403)
     call("/books", "POST", {}, reader, 403)
     record("登录、令牌校验及角色权限")
-    book = dict(isbn=str(time.time_ns())[-13:], title="自动验收测试书", author="测试作者",
+    prefix = "978" + str(time.time_ns())[-9:]
+    check = -sum(int(n) * (1, 3)[i % 2] for i, n in enumerate(prefix)) % 10
+    book = dict(isbn=prefix + str(check), title="自动验收测试书", author="测试作者",
                 publisher="测试出版社", published_on="2020-03-11", category_id=1, stock_total=1,
                 summary="自动测试数据", archived=False)
     call("/books", "POST", dict(book, published_on="2025-02-29"), admin, 400)
     created = call("/books", "POST", book, admin, 201)[1]["id"]
-    other = call("/books", "POST", dict(book, isbn=book["isbn"][:-1]+str((int(book["isbn"][-1])+1)%10)),
-                 admin, 201)[1]["id"]
+    for invalid in ("9780000000000", "0-8044-2957-0", "1234567890128", "0--8044-2957-X"):
+        call("/books", "POST", dict(book, isbn=invalid), admin, 400)
+        call(f"/books/{created}", "PUT", dict(book, isbn=invalid), admin, 400)
+    other = call("/books", "POST", dict(book, isbn="0-8044-2957-x"), admin, 201)[1]["id"]
+    assert call(f"/books/{other}", token=admin)[1]["book"]["isbn"] == "080442957X"
+    call("/books", "POST", dict(book, isbn="080442957X"), admin, 409)
+    record("ISBN-10、ISBN-13 校验及格式归一化")
     call("/books", "POST", book, admin, 409)
     found = call("/books?q=%E6%B5%8B%E8%AF%95&category=1&status=active&order=asc&size=1", token=admin)[1]
     assert found["total"] >= 2 and len(found["items"]) == 1
-    call("/books/" + str(other), "PUT", dict(book, isbn=book["isbn"][:-1]+str((int(book["isbn"][-1])+1)%10),
+    call("/books/" + str(other), "PUT", dict(book, isbn="0-306-40615-2",
                                          archived=True, summary="修改成功"), librarian)
     archived = call("/books?status=archived", token=reader)[1]["items"]
     assert any(row["id"] == other for row in archived)
     call("/books/"+str(other), "DELETE", token=admin)
     record("图书增删改查、模糊筛选及输入冲突")
     path = "/books/" + str(created)
-    # A tiny PDF is sufficient here to verify byte-for-byte transport.
-    pdf = b"%PDF-1.7\n%%EOF\n"
+    pdf = sample_pdf(2)
     upload = b'--book-test-boundary\r\nContent-Disposition: form-data; name="file"; filename="demo.pdf"\r\nContent-Type: application/pdf\r\n\r\n'
     end = b"\r\n--book-test-boundary--\r\n"
     call(path+"/attachment", "POST", upload+b"wrong"+end, admin, 400)
     call(path+"/attachment", "POST", upload+pdf+end, admin, 201)
+    for bad in (b"%PDF-1.7\n%%EOF\n", pdf[:-10], sample_pdf(0), sample_pdf(encrypted=True),
+                pdf + b" " * (5 * 1024 * 1024)):
+        call(path+"/attachment", "POST", upload+bad+end, admin, 400)
+    call(path+"/attachment", "POST", upload.replace(b".pdf", b".txt")+pdf+end, admin, 400)
+    call(path+"/attachment", "POST", upload+pdf+end, reader, 403)
     assert call(path+"/attachment", token=reader, raw=True)[1] == pdf
     record("PDF 校验、上传和下载")
     deadline = (date.today()+timedelta(days=15)).isoformat()

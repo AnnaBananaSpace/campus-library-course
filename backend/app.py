@@ -7,6 +7,7 @@ from pathlib import Path
 
 from flask import Flask, g, jsonify, request, send_file
 import jwt
+from pypdf import PdfReader
 from sqlalchemy import create_engine, text
 from sqlalchemy.exc import IntegrityError, SQLAlchemyError
 from werkzeug.exceptions import HTTPException
@@ -17,6 +18,45 @@ class Problem(Exception):
     def __init__(self, message, status=400):
         super().__init__(message)
         self.status = status
+
+
+def normalize_isbn(raw):
+    value = raw.upper()
+    if not re.fullmatch(r"[0-9]+(?:-[0-9]+)*-?X?", value) or value.endswith("-"):
+        raise Problem("ISBN 只能在编号各段之间使用连字符")
+    value = value.replace("-", "")
+    if re.fullmatch(r"[0-9]{9}[0-9X]", value):
+        check = sum((10 - i) * int(c) for i, c in enumerate(value[:9]))
+        check += 10 if value[-1] == "X" else int(value[-1])
+        valid = check % 11 == 0 and value != "0000000000"
+    elif re.fullmatch(r"97[89][0-9]{10}", value):
+        valid = sum(int(c) * (1 if i % 2 == 0 else 3)
+                    for i, c in enumerate(value)) % 10 == 0
+    else:
+        raise Problem("请输入 ISBN-10 或以 978、979 开头的 ISBN-13")
+    if not valid:
+        raise Problem("ISBN 校验位错误，请核对书号")
+    return value
+
+
+def validate_pdf(body):
+    if len(body) > 5 * 1024 * 1024 or not body.startswith(b"%PDF-"):
+        raise Problem("仅支持不超过 5 MiB 的 PDF")
+    if not body.rstrip().endswith(b"%%EOF"):
+        raise Problem("PDF 文件不完整")
+    try:
+        reader = PdfReader(BytesIO(body), strict=True)
+        if reader.is_encrypted or not len(reader.pages):
+            raise Problem("请上传未加密且至少有一页的 PDF")
+        for page in reader.pages:
+            if page.get("/Type") != "/Page" or min(page.mediabox.width, page.mediabox.height) <= 0:
+                raise Problem("PDF 页面无效")
+            page.get_contents()
+    except Problem:
+        raise
+    except Exception as exc:
+        # Parser failures must not expose internal details or replace the old file.
+        raise Problem("PDF 结构损坏或无法读取，请重新导出后上传") from exc
 
 
 def all_rows(conn, query, **values):
@@ -259,11 +299,7 @@ def create_app(config=None):
         data = json_data()
         book = {key: field(data, key, limit) for key, limit in
                 {"isbn": 20, "title": 160, "author": 120, "publisher": 120}.items()}
-        if not re.fullmatch(r"[0-9Xx-]{10,20}", book["isbn"]):
-            raise Problem("ISBN 请输入带可选连字符的 10 或 13 位编号")
-        book["isbn"] = book["isbn"].replace("-", "").upper()
-        if not re.fullmatch(r"(?:[0-9]{9}[0-9X]|[0-9]{13})", book["isbn"]):
-            raise Problem("ISBN 请输入 10 或 13 位编号")
+        book["isbn"] = normalize_isbn(book["isbn"])
         archived = data.get("archived", False)
         if type(archived) is not bool:
             raise Problem("archived 必须为布尔值")
@@ -308,8 +344,7 @@ def create_app(config=None):
         if not name or len(name) > 160 or any(ord(c) < 32 for c in name):
             raise Problem("附件名称无效或超过 160 字符")
         body = item.stream.read(5 * 1024 * 1024 + 1)
-        if len(body) > 5 * 1024 * 1024 or not body.startswith(b"%PDF-"):
-            raise Problem("仅支持不超过 5 MiB 的 PDF")
+        validate_pdf(body)
         lock_book(conn, book_id)
         conn.execute(text("UPDATE books SET attachment_name=:name,attachment=:body WHERE id=:id"),
                      dict(name=name, body=body, id=book_id))
