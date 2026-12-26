@@ -5,14 +5,16 @@ import { LineChart, PieChart, BarChart } from 'echarts/charts'
 import { GridComponent, TooltipComponent } from 'echarts/components'
 import { CanvasRenderer } from 'echarts/renderers'
 
-const props = defineProps({ data: { type: Object, required: true } })
+const props = defineProps({ research:Boolean, data: { type: Object, required: true } })
 echarts.use([LineChart, PieChart, BarChart, GridComponent, TooltipComponent, CanvasRenderer])
 
 const line = ref(), pie = ref(), bar = ref()
 const plots = []
 let resize
 const palette = ['#007b68', '#5bbca4', '#e8a756', '#7f91bb', '#c98580']
-const stats = [
+const stats = props.research ? [
+  ['projects','科研项目','book'],['papers','论文总数','loans'],['active','进行中项目','active'],['this_year','今年发表','trend']
+] : [
   ['books', '馆藏书目', 'book'],
   ['loans', '借阅总量', 'loans'],
   ['active', '当前在借', 'active'],
@@ -62,9 +64,9 @@ onBeforeUnmount(() => { resize?.disconnect(); plots.forEach(plot => plot.dispose
     </article>
   </div>
   <div class="plots">
-    <section class="panel trend-panel"><h2>近五年借阅趋势</h2><div ref="line" class="chart" aria-label="近五年借阅趋势折线图"></div></section>
-    <section class="panel"><h2>馆藏分类分布</h2><div ref="pie" class="chart" aria-label="馆藏分类环形图"></div><p v-if="!data.categories.some(row => row.value)" class="empty-note">暂无馆藏</p></section>
-    <section class="panel ranking-panel"><h2>责任人登记书目排行</h2><div ref="bar" class="chart" aria-label="责任人登记书目排行柱状图"></div></section>
+    <section class="panel trend-panel"><h2>{{ research ? '近五年论文发表趋势' : '近五年借阅趋势' }}</h2><div ref="line" class="chart" aria-label="五年趋势折线图"></div></section>
+    <section class="panel"><h2>{{ research ? '项目类别分布' : '馆藏分类分布' }}</h2><div ref="pie" class="chart" aria-label="分类分布环形图"></div><p v-if="!data.categories.some(row => row.value)" class="empty-note">{{ research ? '暂无项目' : '暂无馆藏' }}</p></section>
+    <section class="panel ranking-panel"><h2>{{ research ? '负责人项目数量排行' : '责任人登记书目排行' }}</h2><div ref="bar" class="chart" aria-label="负责人排行柱状图"></div></section>
     <section class="panel recent">
       <h2>近期操作</h2>
       <div v-for="row in data.logs" :key="row.id" class="audit">

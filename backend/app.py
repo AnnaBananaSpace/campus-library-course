@@ -14,10 +14,12 @@ from werkzeug.exceptions import HTTPException
 from werkzeug.security import check_password_hash
 
 
-class Problem(Exception):
-    def __init__(self, message, status=400):
-        super().__init__(message)
-        self.status = status
+if __package__:
+    from . import circulation as flow
+else:
+    import circulation as flow
+
+Problem = flow.Problem
 
 
 def normalize_isbn(raw):
@@ -152,11 +154,11 @@ BOOK_FROM = """FROM books b JOIN categories c ON c.id=b.category_id
                JOIN users u ON u.id=b.owner_id"""
 BOOK_FIELDS = """b.id,b.isbn,b.title,b.author,b.publisher,b.published_on,b.category_id,c.name category,
                  b.owner_id,u.display_name owner,b.stock_total,b.archived,b.summary,b.attachment_name,b.created_at,
-                 b.stock_total-(SELECT COUNT(*) FROM loans l WHERE l.book_id=b.id AND l.returned_on IS NULL) available"""
+                 """ + flow.AVAILABLE + " available"
 LOAN_FROM = """FROM loans l JOIN books b ON b.id=l.book_id JOIN categories c ON c.id=b.category_id
                JOIN users r ON r.id=l.reader_id JOIN users u ON u.id=l.operator_id"""
 LOAN_FIELDS = """l.id,l.book_id,b.title,b.isbn,c.name category,l.reader_id,r.display_name reader,l.operator_id,
-                u.display_name operator,l.borrowed_on,l.due_on,l.returned_on,l.note,
+                (SELECT i.copy_id FROM loan_items i WHERE i.loan_id=l.id) copy_id,u.display_name operator,l.borrowed_on,l.due_on,l.returned_on,l.note,
                 CASE WHEN l.returned_on IS NOT NULL THEN 'returned'
                      WHEN l.due_on < CURRENT_DATE THEN 'overdue' ELSE 'active' END status"""
 
@@ -265,6 +267,7 @@ def create_app(config=None):
     @app.get(prefix + "/books")
     @authorized()
     def books(conn):
+        flow.expire_due(conn, lock_book)
         category = request.args.get("category", "")
         if category and not re.fullmatch(r"[0-9]{1,9}", category):
             raise Problem("分类编号无效")
@@ -279,6 +282,7 @@ def create_app(config=None):
     @app.get(prefix + "/books/<int:book_id>")
     @authorized()
     def book_detail(conn, book_id):
+        flow.expire_due(conn, lock_book)
         book = required(one(conn, f"SELECT {BOOK_FIELDS} {BOOK_FROM} WHERE b.id=:id", id=book_id), "图书不存在")
         privacy = " AND l.reader_id=:reader" if g.user["role"] == "reader" else ""
         loans = all_rows(conn, f"SELECT {LOAN_FIELDS} {LOAN_FROM} WHERE l.book_id=:id{privacy} ORDER BY l.id DESC",
@@ -312,15 +316,21 @@ def create_app(config=None):
               (isbn,title,author,publisher,published_on,category_id,stock_total,summary,archived,owner_id)
               VALUES(:isbn,:title,:author,:publisher,:published_on,:category_id,:stock_total,:summary,:archived,:owner)"""),
                                    dict(book, owner=g.user["id"])).lastrowid
+            flow.resize(conn,book_id,book["stock_total"])
             audit(conn, "新增图书", book["title"])
             return jsonify(id=book_id), 201
         lock_book(conn, book_id)
+        flow.dispatch(conn,book_id)
+        if archived and one(conn,"SELECT id FROM holds WHERE book_id=:id AND active_user IS NOT NULL",id=book_id):
+            raise Problem("请先处理该书的有效预约",409)
         current = outstanding(conn, book_id)
         if current > book["stock_total"] or (archived and current):
             raise Problem("还有未归还册数，无法按该库存或状态保存", 409)
         conn.execute(text("""UPDATE books SET isbn=:isbn,title=:title,author=:author,publisher=:publisher,
           published_on=:published_on,category_id=:category_id,stock_total=:stock_total,summary=:summary,
           archived=:archived WHERE id=:id"""), dict(book, id=book_id))
+        flow.resize(conn,book_id,book["stock_total"])
+        flow.dispatch(conn,book_id)
         audit(conn, "编辑图书", book["title"])
         return jsonify(id=book_id)
 
@@ -330,6 +340,8 @@ def create_app(config=None):
         lock_book(conn, book_id)
         if scalar(conn, "SELECT COUNT(*) FROM loans WHERE book_id=:id", id=book_id):
             raise Problem("图书存在借阅历史，可在归还后下架", 409)
+        if one(conn,"SELECT id FROM holds WHERE book_id=:id",id=book_id):
+            raise Problem("已有预约历史，请使用下架功能",409)
         conn.execute(text("DELETE FROM books WHERE id=:id"), {"id": book_id})
         audit(conn, "删除图书", book_id)
         return jsonify(id=book_id)
@@ -409,12 +421,15 @@ def create_app(config=None):
         due = day(data, "due_on")
         if due < today:
             raise Problem("到期日期不可早于借出日期")
+        selected = integer(data["copy_id"],"copy_id") if "copy_id" in data else None
+        copy_id = flow.take(conn,book_id,reader,selected)
         loan_id = conn.execute(text("""INSERT INTO loans(book_id,reader_id,operator_id,borrowed_on,due_on,note)
            VALUES(:book,:reader,:actor,:today,:due,:note)"""),
                                dict(book=book_id, reader=reader, actor=g.user["id"], today=today,
                                     due=due, note=field(data, "note", 250, optional=True))).lastrowid
-        audit(conn, "登记借阅", loan_id)
-        return jsonify(id=loan_id), 201
+        flow.change(conn,"INSERT INTO loan_items(loan_id,copy_id) VALUES(:loan,:copy)",loan=loan_id,copy=copy_id)
+        audit(conn,"登记借阅",f"借阅 {loan_id} · 单册 {copy_id}")
+        return jsonify(id=loan_id,copy_id=copy_id), 201
 
     def lock_loan(conn, loan_id):
         initial = required(one(conn, "SELECT book_id FROM loans WHERE id=:id", id=loan_id), "借阅记录不存在")
@@ -436,10 +451,16 @@ def create_app(config=None):
         returning = data.get("return_book", False)
         if type(returning) is not bool:
             raise Problem("return_book 必须为布尔值")
+        if not returning and due > loan["due_on"]:
+            flow.dispatch(conn, loan["book_id"])
+            if flow.rows(conn, "SELECT id FROM holds WHERE book_id=:book AND state='waiting'", book=loan["book_id"]):
+                raise Problem("有读者正在排队，不可延长借期", 409)
         note = field(data, "note", 250, optional=True) if "note" in data else loan["note"]
         conn.execute(text("""UPDATE loans SET due_on=:due,note=:note,
                              returned_on=CASE WHEN :returned THEN CURRENT_DATE ELSE returned_on END WHERE id=:id"""),
                      dict(due=due, note=note, returned=returning, id=loan_id))
+        if returning:
+            flow.dispatch(conn,loan["book_id"])
         audit(conn, "办理归还" if returning else "编辑借阅", loan_id)
         return jsonify(id=loan_id)
 
@@ -472,6 +493,13 @@ def create_app(config=None):
         return jsonify(stats=stats, trend=[{"year": y, "count": counts.get(y, 0)} for y in range(year-4, year+1)],
                        categories=categories, ranking=ranking, logs=date_json(logs))
 
+    if __package__:
+        from . import research
+    else:
+        import research
+    research.register(app, prefix, authorized, audit, field, day, integer, json_data,
+                      date_json, validate_pdf, Problem, all_rows)
+    flow.register(app,prefix,authorized,lock_book,lock_loan,audit,json_data,integer,date_json)
     return app
 
 

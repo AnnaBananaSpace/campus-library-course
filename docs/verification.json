@@ -11,15 +11,20 @@
   "requests": 120,
   "concurrency": 8,
   "errors": 0,
-  "p50_ms": 36.12,
-  "p95_ms": 130.18,
-  "throughput_rps": 175.8,
-  "regression": {
-    "invalid_isbn": 400,
-    "header_only_pdf": 400,
-    "valid_pdf": 201,
-    "attachment_preserved": true,
-    "chromium_isbn_check": true
+  "p50_ms": 56.26,
+  "p95_ms": 140.21,
+  "throughput_rps": 123.3,
+  "holds": {
+    "simultaneous": 8,
+    "accepted": 1
   },
-  "environment": "Windows, MySQL 8.0.37, Flask 2.3.3, 10 books / 76 loans, 8 warm-up requests"
+  "renewals": {
+    "simultaneous": 5,
+    "accepted": 1
+  },
+  "browser": [
+    "送修与入库",
+    "读者预约",
+    "管理员取书借出"
+  ]
 }

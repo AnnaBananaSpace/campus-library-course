@@ -1312,6 +1312,10 @@
                   "note": {
                     "type": "string",
                     "maxLength": 250
+                  },
+                  "copy_id": {
+                    "type": "integer",
+                    "description": "指定单册，不提供时优先领取预约"
                   }
                 },
                 "required": [
@@ -1735,6 +1739,329 @@
                 }
               }
             }
+          }
+        }
+      }
+    },
+    "/circulation": {
+      "get": {
+        "summary": "查询单册和预约，读者仅可见本人借阅与预约资料",
+        "responses": {
+          "200": {
+            "description": "成功"
+          },
+          "409": {
+            "description": "业务状态冲突"
+          }
+        }
+      }
+    },
+    "/holds": {
+      "post": {
+        "summary": "预约并按先后顺序分配空闲单册",
+        "responses": {
+          "201": {
+            "description": "成功"
+          },
+          "409": {
+            "description": "业务状态冲突"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "book_id": {
+                    "type": "integer"
+                  },
+                  "reader_id": {
+                    "type": "integer"
+                  }
+                },
+                "required": [
+                  "book_id"
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    "/holds/{id}": {
+      "delete": {
+        "summary": "取消预约并递补",
+        "responses": {
+          "200": {
+            "description": "成功"
+          },
+          "409": {
+            "description": "业务状态冲突"
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            },
+            "in": "path"
+          }
+        ]
+      }
+    },
+    "/copies/{id}": {
+      "patch": {
+        "summary": "送修或修复单册",
+        "responses": {
+          "200": {
+            "description": "成功"
+          },
+          "409": {
+            "description": "业务状态冲突"
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            },
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "condition": {
+                    "type": "string",
+                    "enum": [
+                      "good",
+                      "repair"
+                    ]
+                  }
+                },
+                "required": [
+                  "condition"
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    "/loans/{id}/renew": {
+      "post": {
+        "summary": "在借且未逾期、无人排队可续借一次，共 14 天",
+        "responses": {
+          "200": {
+            "description": "成功"
+          },
+          "409": {
+            "description": "业务状态冲突"
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            },
+            "in": "path"
+          }
+        ]
+      }
+    },
+    "/projects": {
+      "post": {
+        "summary": "post projects",
+        "parameters": [],
+        "responses": {
+          "201": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/projects/{id}": {
+      "put": {
+        "summary": "put projects/{id}",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      },
+      "delete": {
+        "summary": "delete projects/{id}",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/projects/{id}/attachment": {
+      "get": {
+        "summary": "get projects/{id}/attachment",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      },
+      "post": {
+        "summary": "post projects/{id}/attachment",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/papers": {
+      "post": {
+        "summary": "post papers",
+        "parameters": [],
+        "responses": {
+          "201": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/papers/{id}": {
+      "put": {
+        "summary": "put papers/{id}",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      },
+      "delete": {
+        "summary": "delete papers/{id}",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/papers/{id}/attachment": {
+      "get": {
+        "summary": "get papers/{id}/attachment",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      },
+      "post": {
+        "summary": "post papers/{id}/attachment",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/research": {
+      "get": {
+        "summary": "get research",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "OK"
           }
         }
       }

@@ -68,5 +68,9 @@ if __name__ == "__main__":
     url = os.environ.get("LIBRARY_DATABASE_URL")
     if not url:
         parser.error("配置 LIBRARY_DATABASE_URL")
-    seed(create_engine(url), password, args.demo)
+    from upgrade import migrate
+    engine = create_engine(url)
+    seed(engine, password, args.demo)
+    with engine.begin() as conn:
+        migrate(conn, args.demo)
     print("数据库已初始化")

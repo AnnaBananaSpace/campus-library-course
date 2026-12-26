@@ -13,4 +13,14 @@ audit_logs [shape=record,margin=".19,.10",style=filled,fillcolor="#edf7f3",color
    users -> books [label="责任人 1:N"]; categories -> books [label="1:N"];
    users -> audit_logs [label="操作人 1:N"]; users -> loans [label="读者／经办人 1:N"];
    books -> loans [label="1:N"]; {rank=same; loans; audit_logs;}
-   }
+   
+ copies [shape=record,label="{copies|id PK\lbook_id FK · serial\lcondition_code\l}"];
+ loan_items [shape=record,label="{loan_items|loan_id PK FK\lcopy_id FK · renewed_at\l}"];
+ holds [shape=record,label="{holds|id PK · book_id FK\lreader_id FK · copy_id FK\lstate · expires_at · created_at\lactive_user · protected_copy\l}"];
+ books -> copies; books -> holds; users -> holds; copies -> holds;
+ loans -> loan_items; copies -> loan_items;
+
+ projects [shape=record,label="{projects|id PK · title · category\lleader_id FK · status · budget\lstart_date · end_date · created_at\lattachment_name · attachment\l}"];
+ papers [shape=record,label="{papers|id PK · title · authors · journal\lpublication_year · doi UQ · project_id FK\lrepresentative · created_at\lattachment_name · attachment\l}"];
+ users -> projects [label="负责人 1:N"]; projects -> papers [label="1:N"];
+}

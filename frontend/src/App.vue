@@ -2,6 +2,8 @@
 import { computed, onMounted, onUnmounted, reactive, ref } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { api } from './api'
+import Research from './Research.vue'
+import Circulation from './Circulation.vue'
 import Dashboard from './Dashboard.vue'
 
 const profile = ref(null), menus = ref([]), tab = ref(''), categories = ref([]), readers = ref([])
@@ -12,6 +14,10 @@ const filters = reactive({ q: '', status: '', category: '', order: 'desc', page:
 const edit = ref(null), detail = ref(null), dialog = ref(''), uploadFile = ref()
 const staff = computed(() => ['admin', 'librarian'].includes(profile.value?.role))
 const descriptions = {
+  projects:'按负责人管理图书馆研究课题，跟踪经费、期限与关联成果。',
+  papers:'检索论文、标记代表作和归档 PDF 全文。',
+  research:'查看项目进度、近五年发表趋势和最近十条操作。',
+  circulation: '按单册追踪借还与维修，查看预约顺序和取书期限。',
   dashboard: '查看馆藏、借阅趋势和最近的业务操作。',
   books: '查询馆藏、查看可借册数与图书详情。',
   loans: '查询借阅记录、到期时间与归还状态。'
@@ -72,6 +78,7 @@ async function refresh() {
   error.value = ''
   busy.value = true
   try {
+    if (['projects','papers','research','circulation'].includes(target)) return
     if (target === 'dashboard') {
       const result = await api('/dashboard')
       if (version === refreshVersion) dashboard.value = result
@@ -230,6 +237,10 @@ const dialogTitles = { bookEdit: '图书信息', loanEdit: '借阅登记', bookD
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <path v-if="menu.code === 'dashboard'" d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z"/>
             <path v-else-if="menu.code === 'books'" d="M5 4h13v16H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2m-2 13a2 2 0 0 1 2-2h12M8 8h6"/>
+            <path v-else-if="menu.code==='projects'" d="M3 6h7l2 2h9v12H3zM3 10h18"/>
+            <path v-else-if="menu.code==='papers'" d="M5 3h10l4 4v14H5zM9 11h6M9 15h6"/>
+            <path v-else-if="menu.code==='research'" d="M3 3v18h18M8 16v-5m5 5V5m5 11V8"/>
+            <path v-else-if="menu.code === 'circulation'" d="M3 7h17l-4-4M21 17H4l4 4M5 11v2m4-2v2m5-2v2m5-2v2"/>
             <path v-else d="M5 5h14v14H5zM8 9h8m-8 4h8m-8 3h4"/>
           </svg>
           {{ menu.code === 'loans' && !staff ? '我的借阅' : menu.label }}
@@ -247,6 +258,8 @@ const dialogTitles = { bookEdit: '图书信息', loanEdit: '借阅登记', bookD
       <div v-if="tab==='dashboard'" v-loading="busy">
         <Dashboard v-if="dashboard" :data="dashboard" />
       </div>
+      <Research v-else-if="['projects','papers','research'].includes(tab)" :key="tab" :page="tab" />
+      <Circulation v-else-if="tab==='circulation'" :staff="staff" />
       <section v-else class="panel listing">
         <el-form class="filters" inline @submit.prevent="filter">
           <el-input v-model="filters.q" clearable :placeholder="tab==='books' ? '搜索书名、作者或 ISBN' : '搜索书名、ISBN 或读者'" aria-label="关键词" @clear="filter" />
@@ -316,7 +329,7 @@ const dialogTitles = { bookEdit: '图书信息', loanEdit: '借阅登记', bookD
         <dl class="detail-list"><template v-for="(label,key) in {id:'图书编号',isbn:'ISBN',author:'作者',publisher:'出版社',published_on:'出版日期',category:'分类',owner:'责任人',stock_total:'馆藏册数',available:'库存余量',created_at:'登记时间',summary:'简介'}" :key="key"><dt>{{label}}</dt><dd>{{detail.book[key] ?? '—'}}</dd></template><dt>状态</dt><dd>{{detail.book.archived ? '已下架' : '在架'}}</dd><dt>附件</dt><dd><el-button v-if="detail.book.attachment_name" link type="primary" @click="attachment(detail.book)">{{detail.book.attachment_name}}</el-button><span v-else>—</span></dd></dl>
         <h3>关联借阅记录</h3><el-table :data="detail.loans" empty-text="暂无借阅记录" max-height="230"><el-table-column prop="reader" label="读者" /><el-table-column prop="borrowed_on" label="借出日期" /><el-table-column prop="due_on" label="到期日期" /><el-table-column label="状态"><template #default="{row}">{{statusName[row.status]}}</template></el-table-column></el-table>
       </template>
-      <template v-else-if="dialog==='loanDetail'"><h2>{{detail.title}}</h2><dl class="detail-list"><template v-for="(label,key) in {id:'借阅编号',book_id:'图书编号',isbn:'ISBN',category:'分类',reader:'读者',operator:'登记馆员',borrowed_on:'借出日期',due_on:'到期日期',returned_on:'归还日期',note:'备注'}" :key="key"><dt>{{label}}</dt><dd>{{detail[key] || '—'}}</dd></template><dt>状态</dt><dd>{{statusName[detail.status]}}</dd></dl></template>
+      <template v-else-if="dialog==='loanDetail'"><h2>{{detail.title}}</h2><dl class="detail-list"><template v-for="(label,key) in {id:'借阅编号',copy_id:'单册编号',book_id:'图书编号',isbn:'ISBN',category:'分类',reader:'读者',operator:'登记馆员',borrowed_on:'借出日期',due_on:'到期日期',returned_on:'归还日期',note:'备注'}" :key="key"><dt>{{label}}</dt><dd>{{detail[key] || '—'}}</dd></template><dt>状态</dt><dd>{{statusName[detail.status]}}</dd></dl></template>
     </el-dialog>
   </div>
 </template>
