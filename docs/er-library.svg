@@ -1,177 +1,248 @@
-digraph {
-	graph [bb="0,0,975.19,617.6",
-		bgcolor="#ffffff",
-		nodesep=0.3,
-		pad=0.17,
-		rankdir=TB,
-		ranksep=0.48
-	];
-	node [fontname="Microsoft YaHei",
-		fontsize=11,
-		label="\N"
-	];
-	edge [arrowsize=.7,
-		color="#506a68",
-		fontname="Microsoft YaHei",
-		fontsize=9
-	];
-	{
-		graph [rank=same];
-		roles	[color="#70988f",
-			fillcolor="#edf7f3",
-			height=0.96389,
-			label="{roles|id PK\lcode UQ · label\l}",
-			margin=".19,.10",
-			pos="563.22,582.9",
-			rects="513.65,589.5,612.79,617.1 513.65,548.7,612.79,589.5",
-			shape=record,
-			style=filled,
-			width=1.3769];
-		menus	[color="#70988f",
-			fillcolor="#edf7f3",
-			height=0.96389,
-			label="{menus|id PK\lcode UQ · label · position\l}",
-			margin=".19,.10",
-			pos="709.22,582.9",
-			rects="636.42,589.5,782.01,617.1 636.42,548.7,782.01,589.5",
-			shape=record,
-			style=filled,
-			width=2.0221];
-	}
-	{
-		graph [rank=same];
-		users	[color="#70988f",
-			fillcolor="#edf7f3",
-			height=1.1472,
-			label="{users|id PK\lusername UQ · display_name\lpassword_hash · role_id FK\l}",
-			margin=".19,.10",
-			pos="557.22,460.1",
-			rects="477.1,473.3,637.34,500.9 477.1,419.3,637.34,473.3",
-			shape=record,
-			style=filled,
-			width=2.2256];
-		categories	[color="#70988f",
-			fillcolor="#edf7f3",
-			height=0.96389,
-			label="{categories|id PK\lname UQ\l}",
-			margin=".19,.10",
-			pos="939.22,460.1",
-			rects="903.24,466.7,975.19,494.3 903.24,425.9,975.19,466.7",
-			shape=record,
-			style=filled,
-			width=0.99924];
-	}
-	{
-		graph [rank=same];
-		loans	[color="#70988f",
-			fillcolor="#edf7f3",
-			height=1.1472,
-			label="{loans|id PK\lbook_id FK · reader_id FK · operator_id FK\lborrowed_on · due_on · returned_on · note\l}",
-			margin=".19,.10",
-			pos="580.22,161.5",
-			rects="466.18,174.7,694.26,202.3 466.18,120.7,694.26,174.7",
-			shape=record,
-			style=filled,
-			width=3.1678];
-		audit_logs	[color="#70988f",
-			fillcolor="#edf7f3",
-			height=0.96389,
-			label="{audit_logs|id PK\lactor_id FK · action · subject · created_at\l}",
-			margin=".19,.10",
-			pos="108.22,161.5",
-			rects="0,168.1,216.43,195.7 0,127.3,216.43,168.1",
-			shape=record,
-			style=filled,
-			width=3.006];
-	}
-	role_menus	[color="#70988f",
-		fillcolor="#edf7f3",
-		height=0.96389,
-		label="{role_menus|role_id PK FK\lmenu_id PK FK\l}",
-		margin=".19,.10",
-		pos="709.22,460.1",
-		rects="659.48,466.7,758.96,494.3 659.48,425.9,758.96,466.7",
-		shape=record,
-		style=filled,
-		width=1.3816];
-	books	[color="#70988f",
-		fillcolor="#edf7f3",
-		height=1.6972,
-		label="{books|id PK · isbn UQ\ltitle · author · publisher\lpublished_on · category_id FK\lowner_id FK · stock_total · archived\lsummary \
-· attachment_name · attachment\lcreated_at\l}",
-		margin=".19,.10",
-		pos="743.22,310.9",
-		rects="635.15,343.9,851.28,371.5 635.15,250.3,851.28,343.9",
-		shape=record,
-		style=filled,
-		width=3.0018];
-	holds	[height=1.1528,
-		label="{holds|id PK · book_id FK\lreader_id FK · copy_id FK\lstate · expires_at · created_at\lactive_user · protected_copy\l}",
-		pos="814.22,41.5",
-		rects="739.94,61.3,888.49,82.5 739.94,0.5,888.49,61.3",
-		shape=record,
-		width=2.0632];
-	projects	[height=1.1528,
-		label="{projects|id PK · title · category\lleader_id FK · status · budget\lstart_date · end_date · created_at\lattachment_name · \
-attachment\l}",
-		pos="378.22,310.9",
-		rects="295.39,330.7,461.04,351.9 295.39,269.9,461.04,330.7",
-		shape=record,
-		width=2.3007];
-	copies	[height=0.96944,
-		label="{copies|id PK\lbook_id FK · serial\lcondition_code\l}",
-		pos="814.22,161.5",
-		rects="762.37,174.7,866.06,195.9 762.37,127.1,866.06,174.7",
-		shape=record,
-		width=1.4401];
-	loan_items	[height=0.78611,
-		label="{loan_items|loan_id PK FK\lcopy_id FK · renewed_at\l}",
-		pos="635.22,41.5",
-		rects="570.25,48.1,700.19,69.3 570.25,13.7,700.19,48.1",
-		shape=record,
-		width=1.8048];
-	papers	[height=1.1528,
-		label="{papers|id PK · title · authors · journal\lpublication_year · doi UQ · project_id FK\lrepresentative · created_at\lattachment_\
-name · attachment\l}",
-		pos="341.22,161.5",
-		rects="238.21,181.3,444.23,202.5 238.21,120.5,444.23,181.3",
-		shape=record,
-		width=2.8614];
-	roles -> role_menus	[label="1:N",
-		lp="642.97,524.8",
-		pos="e,668.51,494.78 603.89,548.25 622,533.26 643.45,515.51 662.25,499.96"];
-	menus -> role_menus	[label="1:N",
-		lp="715.97,524.8",
-		pos="e,709.22,494.57 709.22,548.25 709.22,534.24 709.22,517.83 709.22,503.05"];
-	roles -> users	[label="1:N",
-		lp="567.33,524.8",
-		pos="e,559.2,500.99 561.55,548.25 560.95,536.22 560.26,522.42 559.62,509.41"];
-	users -> books	[label="责任人 1:N",
-		lp="657.08,395.4",
-		pos="e,667.33,371.96 608.04,418.88 624.33,405.99 642.8,391.37 660.75,377.17"];
-	categories -> books	[label="1:N",
-		lp="865.52,395.4",
-		pos="e,822.88,371.73 902.81,431.76 882.09,416.2 855.2,396 829.41,376.63"];
-	users -> audit_logs	[label="操作人 1:N",
-		lp="266.22,310.9",
-		pos="e,121.57,195.86 476.61,451.89 410,442.52 315.75,421.05 248.22,372 188.37,328.53 146.51,251.09 124.98,203.51"];
-	users -> loans	[label="读者／经办人 1:N",
-		lp="596.09,310.9",
-		pos="e,573.86,202.4 558.23,418.9 559.54,376.7 562.35,308.48 567.97,249.8 569.19,237.05 570.92,223.31 572.69,210.59"];
-	books -> loans	[label="1:N",
-		lp="663.58,226.4",
-		pos="e,624.54,202.58 676.92,249.95 661.49,236 645.32,221.37 630.7,208.15"];
-	books -> copies	[pos="e,797.99,196.18 772.1,249.95 779.61,234.34 787.54,217.87 794.47,203.49"];
-	books -> holds	[pos="e,773.45,82.813 736.28,250.22 734.08,211.81 735.49,161.5 751.22,120 755.27,109.3 761.42,98.969 768.32,89.525"];
-	users -> holds	[pos="e,855.37,82.67 637.76,422.42 641.27,421.14 644.77,419.93 648.22,418.8 740.75,388.53 797.87,445.07 862.22,372 936.37,287.8 914.77,\
-225.73 877.22,120 873.39,109.22 867.35,98.846 860.49,89.388"];
-	copies -> holds	[pos="e,814.22,82.584 814.22,126.69 814.22,115.51 814.22,102.85 814.22,90.8"];
-	loans -> loan_items	[pos="e,622.58,69.614 598.99,120.22 605.49,106.27 612.72,90.757 619,77.284"];
-	copies -> loan_items	[pos="e,676.59,69.774 762.92,126.69 738.01,110.26 708.22,90.628 683.69,74.455"];
-	users -> projects	[label="负责人 1:N",
-		lp="501.75,395.4",
-		pos="e,427.38,352.33 508.3,418.88 485.21,399.89 457.55,377.14 433.68,357.51"];
-	projects -> papers	[label="1:N",
-		lp="365.36,226.4",
-		pos="e,351.38,202.98 368.11,269.62 363.58,251.58 358.2,230.15 353.44,211.21"];
-}
+<?xml version="1.0" encoding="UTF-8" standalone="no"?>
+<!DOCTYPE svg PUBLIC "-//W3C//DTD SVG 1.1//EN"
+ "http://www.w3.org/Graphics/SVG/1.1/DTD/svg11.dtd">
+<!-- Generated by graphviz version 16.1.3 (20261206.1658)
+ -->
+<!-- Pages: 1 -->
+<svg width="1000pt" height="642pt"
+ viewBox="0.00 0.00 1000.00 642.00" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink">
+<g id="graph0" class="graph" transform="scale(1 1) rotate(0) translate(12.24 629.84)">
+<polygon fill="#ffffff" stroke="none" points="-12.24,12.24 -12.24,-629.84 987.43,-629.84 987.43,12.24 -12.24,12.24"/>
+<!-- roles -->
+<g id="node1" class="node">
+<title>roles</title>
+<polygon fill="#edf7f3" stroke="#70988f" points="513.65,-548.7 513.65,-617.1 612.79,-617.1 612.79,-548.7 513.65,-548.7"/>
+<text xml:space="preserve" text-anchor="middle" x="563.22" y="-600" font-family="Microsoft YaHei" font-size="11.00">roles</text>
+<polyline fill="none" stroke="#70988f" points="513.65,-589.5 612.79,-589.5"/>
+<text xml:space="preserve" text-anchor="start" x="527.33" y="-572.4" font-family="Microsoft YaHei" font-size="11.00">id PK</text>
+<text xml:space="preserve" text-anchor="start" x="527.33" y="-559.2" font-family="Microsoft YaHei" font-size="11.00">code UQ · label</text>
+</g>
+<!-- role_menus -->
+<g id="node3" class="node">
+<title>role_menus</title>
+<polygon fill="#edf7f3" stroke="#70988f" points="659.48,-425.9 659.48,-494.3 758.96,-494.3 758.96,-425.9 659.48,-425.9"/>
+<text xml:space="preserve" text-anchor="middle" x="709.22" y="-477.2" font-family="Microsoft YaHei" font-size="11.00">role_menus</text>
+<polyline fill="none" stroke="#70988f" points="659.48,-466.7 758.96,-466.7"/>
+<text xml:space="preserve" text-anchor="start" x="673.16" y="-449.6" font-family="Microsoft YaHei" font-size="11.00">role_id PK FK</text>
+<text xml:space="preserve" text-anchor="start" x="673.16" y="-436.4" font-family="Microsoft YaHei" font-size="11.00">menu_id PK FK</text>
+</g>
+<!-- roles&#45;&gt;role_menus -->
+<g id="edge1" class="edge">
+<title>roles&#45;&gt;role_menus</title>
+<path fill="none" stroke="#506a68" d="M603.89,-548.25C622,-533.26 643.45,-515.51 662.25,-499.96"/>
+<polygon fill="#506a68" stroke="#506a68" points="663.52,-502.09 667.35,-495.74 660.39,-498.32 663.52,-502.09"/>
+<text xml:space="preserve" text-anchor="middle" x="642.97" y="-522.1" font-family="Microsoft YaHei" font-size="9.00">1:N</text>
+</g>
+<!-- users -->
+<g id="node4" class="node">
+<title>users</title>
+<polygon fill="#edf7f3" stroke="#70988f" points="477.1,-419.3 477.1,-500.9 637.34,-500.9 637.34,-419.3 477.1,-419.3"/>
+<text xml:space="preserve" text-anchor="middle" x="557.22" y="-483.8" font-family="Microsoft YaHei" font-size="11.00">users</text>
+<polyline fill="none" stroke="#70988f" points="477.1,-473.3 637.34,-473.3"/>
+<text xml:space="preserve" text-anchor="start" x="490.78" y="-456.2" font-family="Microsoft YaHei" font-size="11.00">id PK</text>
+<text xml:space="preserve" text-anchor="start" x="490.78" y="-443" font-family="Microsoft YaHei" font-size="11.00">username UQ · display_name</text>
+<text xml:space="preserve" text-anchor="start" x="490.78" y="-429.8" font-family="Microsoft YaHei" font-size="11.00">password_hash · role_id FK</text>
+</g>
+<!-- roles&#45;&gt;users -->
+<g id="edge3" class="edge">
+<title>roles&#45;&gt;users</title>
+<path fill="none" stroke="#506a68" d="M561.55,-548.25C560.95,-536.22 560.26,-522.42 559.62,-509.41"/>
+<polygon fill="#506a68" stroke="#506a68" points="562.07,-509.37 559.27,-502.5 557.17,-509.62 562.07,-509.37"/>
+<text xml:space="preserve" text-anchor="middle" x="567.33" y="-522.1" font-family="Microsoft YaHei" font-size="9.00">1:N</text>
+</g>
+<!-- menus -->
+<g id="node2" class="node">
+<title>menus</title>
+<polygon fill="#edf7f3" stroke="#70988f" points="636.42,-548.7 636.42,-617.1 782.01,-617.1 782.01,-548.7 636.42,-548.7"/>
+<text xml:space="preserve" text-anchor="middle" x="709.22" y="-600" font-family="Microsoft YaHei" font-size="11.00">menus</text>
+<polyline fill="none" stroke="#70988f" points="636.42,-589.5 782.01,-589.5"/>
+<text xml:space="preserve" text-anchor="start" x="650.1" y="-572.4" font-family="Microsoft YaHei" font-size="11.00">id PK</text>
+<text xml:space="preserve" text-anchor="start" x="650.1" y="-559.2" font-family="Microsoft YaHei" font-size="11.00">code UQ · label · position</text>
+</g>
+<!-- menus&#45;&gt;role_menus -->
+<g id="edge2" class="edge">
+<title>menus&#45;&gt;role_menus</title>
+<path fill="none" stroke="#506a68" d="M709.22,-548.25C709.22,-534.24 709.22,-517.83 709.22,-503.05"/>
+<polygon fill="#506a68" stroke="#506a68" points="711.67,-503.08 709.22,-496.08 706.77,-503.08 711.67,-503.08"/>
+<text xml:space="preserve" text-anchor="middle" x="715.97" y="-522.1" font-family="Microsoft YaHei" font-size="9.00">1:N</text>
+</g>
+<!-- books -->
+<g id="node6" class="node">
+<title>books</title>
+<polygon fill="#edf7f3" stroke="#70988f" points="635.15,-250.3 635.15,-371.5 851.28,-371.5 851.28,-250.3 635.15,-250.3"/>
+<text xml:space="preserve" text-anchor="middle" x="743.22" y="-354.4" font-family="Microsoft YaHei" font-size="11.00">books</text>
+<polyline fill="none" stroke="#70988f" points="635.15,-343.9 851.28,-343.9"/>
+<text xml:space="preserve" text-anchor="start" x="648.83" y="-326.8" font-family="Microsoft YaHei" font-size="11.00">id PK · isbn UQ</text>
+<text xml:space="preserve" text-anchor="start" x="648.83" y="-313.6" font-family="Microsoft YaHei" font-size="11.00">title · author · publisher</text>
+<text xml:space="preserve" text-anchor="start" x="648.83" y="-300.4" font-family="Microsoft YaHei" font-size="11.00">published_on · category_id FK</text>
+<text xml:space="preserve" text-anchor="start" x="648.83" y="-287.2" font-family="Microsoft YaHei" font-size="11.00">owner_id FK · stock_total · archived</text>
+<text xml:space="preserve" text-anchor="start" x="648.83" y="-274" font-family="Microsoft YaHei" font-size="11.00">summary · attachment_name · attachment</text>
+<text xml:space="preserve" text-anchor="start" x="648.83" y="-260.8" font-family="Microsoft YaHei" font-size="11.00">created_at</text>
+</g>
+<!-- users&#45;&gt;books -->
+<g id="edge4" class="edge">
+<title>users&#45;&gt;books</title>
+<path fill="none" stroke="#506a68" d="M608.04,-418.88C624.33,-405.99 642.8,-391.37 660.75,-377.17"/>
+<polygon fill="#506a68" stroke="#506a68" points="662.17,-379.16 666.14,-372.9 659.13,-375.32 662.17,-379.16"/>
+<text xml:space="preserve" text-anchor="middle" x="657.08" y="-392.7" font-family="Microsoft YaHei" font-size="9.00">责任人 1:N</text>
+</g>
+<!-- loans -->
+<g id="node7" class="node">
+<title>loans</title>
+<polygon fill="#edf7f3" stroke="#70988f" points="466.18,-120.7 466.18,-202.3 694.26,-202.3 694.26,-120.7 466.18,-120.7"/>
+<text xml:space="preserve" text-anchor="middle" x="580.22" y="-185.2" font-family="Microsoft YaHei" font-size="11.00">loans</text>
+<polyline fill="none" stroke="#70988f" points="466.18,-174.7 694.26,-174.7"/>
+<text xml:space="preserve" text-anchor="start" x="479.86" y="-157.6" font-family="Microsoft YaHei" font-size="11.00">id PK</text>
+<text xml:space="preserve" text-anchor="start" x="479.86" y="-144.4" font-family="Microsoft YaHei" font-size="11.00">book_id FK · reader_id FK · operator_id FK</text>
+<text xml:space="preserve" text-anchor="start" x="479.86" y="-131.2" font-family="Microsoft YaHei" font-size="11.00">borrowed_on · due_on · returned_on · note</text>
+</g>
+<!-- users&#45;&gt;loans -->
+<g id="edge7" class="edge">
+<title>users&#45;&gt;loans</title>
+<path fill="none" stroke="#506a68" d="M558.23,-418.9C559.54,-376.7 562.35,-308.48 567.97,-249.8 569.19,-237.05 570.92,-223.31 572.69,-210.59"/>
+<polygon fill="#506a68" stroke="#506a68" points="575.09,-211.17 573.65,-203.89 570.24,-210.48 575.09,-211.17"/>
+<text xml:space="preserve" text-anchor="middle" x="596.09" y="-308.2" font-family="Microsoft YaHei" font-size="9.00">读者／经办人 1:N</text>
+</g>
+<!-- audit_logs -->
+<g id="node8" class="node">
+<title>audit_logs</title>
+<polygon fill="#edf7f3" stroke="#70988f" points="0,-127.3 0,-195.7 216.43,-195.7 216.43,-127.3 0,-127.3"/>
+<text xml:space="preserve" text-anchor="middle" x="108.22" y="-178.6" font-family="Microsoft YaHei" font-size="11.00">audit_logs</text>
+<polyline fill="none" stroke="#70988f" points="0,-168.1 216.43,-168.1"/>
+<text xml:space="preserve" text-anchor="start" x="13.68" y="-151" font-family="Microsoft YaHei" font-size="11.00">id PK</text>
+<text xml:space="preserve" text-anchor="start" x="13.68" y="-137.8" font-family="Microsoft YaHei" font-size="11.00">actor_id FK · action · subject · created_at</text>
+</g>
+<!-- users&#45;&gt;audit_logs -->
+<g id="edge6" class="edge">
+<title>users&#45;&gt;audit_logs</title>
+<path fill="none" stroke="#506a68" d="M476.61,-451.89C410,-442.52 315.75,-421.05 248.22,-372 188.37,-328.53 146.51,-251.09 124.98,-203.51"/>
+<polygon fill="#506a68" stroke="#506a68" points="127.27,-202.64 122.19,-197.24 122.79,-204.63 127.27,-202.64"/>
+<text xml:space="preserve" text-anchor="middle" x="266.22" y="-308.2" font-family="Microsoft YaHei" font-size="9.00">操作人 1:N</text>
+</g>
+<!-- holds -->
+<g id="node11" class="node">
+<title>holds</title>
+<polygon fill="none" stroke="black" points="739.94,-0.5 739.94,-82.5 888.49,-82.5 888.49,-0.5 739.94,-0.5"/>
+<text xml:space="preserve" text-anchor="middle" x="814.22" y="-68.6" font-family="Microsoft YaHei" font-size="11.00">holds</text>
+<polyline fill="none" stroke="black" points="739.94,-61.3 888.49,-61.3"/>
+<text xml:space="preserve" text-anchor="start" x="747.94" y="-47.4" font-family="Microsoft YaHei" font-size="11.00">id PK · book_id FK</text>
+<text xml:space="preserve" text-anchor="start" x="747.94" y="-34.2" font-family="Microsoft YaHei" font-size="11.00">reader_id FK · copy_id FK</text>
+<text xml:space="preserve" text-anchor="start" x="747.94" y="-21" font-family="Microsoft YaHei" font-size="11.00">state · expires_at · created_at</text>
+<text xml:space="preserve" text-anchor="start" x="747.94" y="-7.8" font-family="Microsoft YaHei" font-size="11.00">active_user · protected_copy</text>
+</g>
+<!-- users&#45;&gt;holds -->
+<g id="edge11" class="edge">
+<title>users&#45;&gt;holds</title>
+<path fill="none" stroke="#506a68" d="M637.76,-422.42C641.27,-421.14 644.77,-419.93 648.22,-418.8 740.75,-388.53 797.87,-445.07 862.22,-372 936.37,-287.8 914.77,-225.73 877.22,-120 873.39,-109.22 867.35,-98.85 860.49,-89.39"/>
+<polygon fill="#506a68" stroke="#506a68" points="862.48,-87.96 856.29,-83.87 858.58,-90.93 862.48,-87.96"/>
+</g>
+<!-- projects -->
+<g id="node12" class="node">
+<title>projects</title>
+<polygon fill="none" stroke="black" points="295.39,-269.9 295.39,-351.9 461.04,-351.9 461.04,-269.9 295.39,-269.9"/>
+<text xml:space="preserve" text-anchor="middle" x="378.22" y="-338" font-family="Microsoft YaHei" font-size="11.00">projects</text>
+<polyline fill="none" stroke="black" points="295.39,-330.7 461.04,-330.7"/>
+<text xml:space="preserve" text-anchor="start" x="303.39" y="-316.8" font-family="Microsoft YaHei" font-size="11.00">id PK · title · category</text>
+<text xml:space="preserve" text-anchor="start" x="303.39" y="-303.6" font-family="Microsoft YaHei" font-size="11.00">leader_id FK · status · budget</text>
+<text xml:space="preserve" text-anchor="start" x="303.39" y="-290.4" font-family="Microsoft YaHei" font-size="11.00">start_date · end_date · created_at</text>
+<text xml:space="preserve" text-anchor="start" x="303.39" y="-277.2" font-family="Microsoft YaHei" font-size="11.00">attachment_name · attachment</text>
+</g>
+<!-- users&#45;&gt;projects -->
+<g id="edge15" class="edge">
+<title>users&#45;&gt;projects</title>
+<path fill="none" stroke="#506a68" d="M508.3,-418.88C485.21,-399.89 457.55,-377.14 433.68,-357.51"/>
+<polygon fill="#506a68" stroke="#506a68" points="435.51,-355.85 428.55,-353.29 432.4,-359.63 435.51,-355.85"/>
+<text xml:space="preserve" text-anchor="middle" x="501.75" y="-392.7" font-family="Microsoft YaHei" font-size="9.00">负责人 1:N</text>
+</g>
+<!-- categories -->
+<g id="node5" class="node">
+<title>categories</title>
+<polygon fill="#edf7f3" stroke="#70988f" points="903.24,-425.9 903.24,-494.3 975.19,-494.3 975.19,-425.9 903.24,-425.9"/>
+<text xml:space="preserve" text-anchor="middle" x="939.22" y="-477.2" font-family="Microsoft YaHei" font-size="11.00">categories</text>
+<polyline fill="none" stroke="#70988f" points="903.24,-466.7 975.19,-466.7"/>
+<text xml:space="preserve" text-anchor="start" x="916.92" y="-449.6" font-family="Microsoft YaHei" font-size="11.00">id PK</text>
+<text xml:space="preserve" text-anchor="start" x="916.92" y="-436.4" font-family="Microsoft YaHei" font-size="11.00">name UQ</text>
+</g>
+<!-- categories&#45;&gt;books -->
+<g id="edge5" class="edge">
+<title>categories&#45;&gt;books</title>
+<path fill="none" stroke="#506a68" d="M902.81,-431.76C882.09,-416.2 855.2,-396 829.41,-376.63"/>
+<polygon fill="#506a68" stroke="#506a68" points="831.16,-374.88 824.09,-372.64 828.22,-378.8 831.16,-374.88"/>
+<text xml:space="preserve" text-anchor="middle" x="865.52" y="-392.7" font-family="Microsoft YaHei" font-size="9.00">1:N</text>
+</g>
+<!-- books&#45;&gt;loans -->
+<g id="edge8" class="edge">
+<title>books&#45;&gt;loans</title>
+<path fill="none" stroke="#506a68" d="M676.92,-249.95C661.49,-236 645.32,-221.37 630.7,-208.15"/>
+<polygon fill="#506a68" stroke="#506a68" points="632.5,-206.48 625.66,-203.6 629.21,-210.11 632.5,-206.48"/>
+<text xml:space="preserve" text-anchor="middle" x="663.58" y="-223.7" font-family="Microsoft YaHei" font-size="9.00">1:N</text>
+</g>
+<!-- copies -->
+<g id="node9" class="node">
+<title>copies</title>
+<polygon fill="none" stroke="black" points="762.37,-127.1 762.37,-195.9 866.06,-195.9 866.06,-127.1 762.37,-127.1"/>
+<text xml:space="preserve" text-anchor="middle" x="814.22" y="-182" font-family="Microsoft YaHei" font-size="11.00">copies</text>
+<polyline fill="none" stroke="black" points="762.37,-174.7 866.06,-174.7"/>
+<text xml:space="preserve" text-anchor="start" x="770.37" y="-160.8" font-family="Microsoft YaHei" font-size="11.00">id PK</text>
+<text xml:space="preserve" text-anchor="start" x="770.37" y="-147.6" font-family="Microsoft YaHei" font-size="11.00">book_id FK · serial</text>
+<text xml:space="preserve" text-anchor="start" x="770.37" y="-134.4" font-family="Microsoft YaHei" font-size="11.00">condition_code</text>
+</g>
+<!-- books&#45;&gt;copies -->
+<g id="edge9" class="edge">
+<title>books&#45;&gt;copies</title>
+<path fill="none" stroke="#506a68" d="M772.1,-249.95C779.61,-234.34 787.54,-217.87 794.47,-203.49"/>
+<polygon fill="#506a68" stroke="#506a68" points="796.51,-204.91 797.34,-197.54 792.09,-202.78 796.51,-204.91"/>
+</g>
+<!-- books&#45;&gt;holds -->
+<g id="edge10" class="edge">
+<title>books&#45;&gt;holds</title>
+<path fill="none" stroke="#506a68" d="M736.28,-250.22C734.08,-211.81 735.49,-161.5 751.22,-120 755.27,-109.3 761.42,-98.97 768.32,-89.53"/>
+<polygon fill="#506a68" stroke="#506a68" points="770.23,-91.06 772.53,-84.02 766.33,-88.09 770.23,-91.06"/>
+</g>
+<!-- loan_items -->
+<g id="node10" class="node">
+<title>loan_items</title>
+<polygon fill="none" stroke="black" points="570.25,-13.7 570.25,-69.3 700.19,-69.3 700.19,-13.7 570.25,-13.7"/>
+<text xml:space="preserve" text-anchor="middle" x="635.22" y="-55.4" font-family="Microsoft YaHei" font-size="11.00">loan_items</text>
+<polyline fill="none" stroke="black" points="570.25,-48.1 700.19,-48.1"/>
+<text xml:space="preserve" text-anchor="start" x="578.25" y="-34.2" font-family="Microsoft YaHei" font-size="11.00">loan_id PK FK</text>
+<text xml:space="preserve" text-anchor="start" x="578.25" y="-21" font-family="Microsoft YaHei" font-size="11.00">copy_id FK · renewed_at</text>
+</g>
+<!-- loans&#45;&gt;loan_items -->
+<g id="edge13" class="edge">
+<title>loans&#45;&gt;loan_items</title>
+<path fill="none" stroke="#506a68" d="M598.99,-120.22C605.49,-106.27 612.72,-90.76 619,-77.28"/>
+<polygon fill="#506a68" stroke="#506a68" points="621.2,-78.37 621.94,-70.99 616.76,-76.3 621.2,-78.37"/>
+</g>
+<!-- copies&#45;&gt;loan_items -->
+<g id="edge14" class="edge">
+<title>copies&#45;&gt;loan_items</title>
+<path fill="none" stroke="#506a68" d="M762.92,-126.69C738.01,-110.26 708.22,-90.63 683.69,-74.46"/>
+<polygon fill="#506a68" stroke="#506a68" points="685.05,-72.41 677.85,-70.61 682.35,-76.5 685.05,-72.41"/>
+</g>
+<!-- copies&#45;&gt;holds -->
+<g id="edge12" class="edge">
+<title>copies&#45;&gt;holds</title>
+<path fill="none" stroke="#506a68" d="M814.22,-126.69C814.22,-115.51 814.22,-102.85 814.22,-90.8"/>
+<polygon fill="#506a68" stroke="#506a68" points="816.67,-91.1 814.22,-84.1 811.77,-91.1 816.67,-91.1"/>
+</g>
+<!-- papers -->
+<g id="node13" class="node">
+<title>papers</title>
+<polygon fill="none" stroke="black" points="238.21,-120.5 238.21,-202.5 444.23,-202.5 444.23,-120.5 238.21,-120.5"/>
+<text xml:space="preserve" text-anchor="middle" x="341.22" y="-188.6" font-family="Microsoft YaHei" font-size="11.00">papers</text>
+<polyline fill="none" stroke="black" points="238.21,-181.3 444.23,-181.3"/>
+<text xml:space="preserve" text-anchor="start" x="246.21" y="-167.4" font-family="Microsoft YaHei" font-size="11.00">id PK · title · authors · journal</text>
+<text xml:space="preserve" text-anchor="start" x="246.21" y="-154.2" font-family="Microsoft YaHei" font-size="11.00">publication_year · doi UQ · project_id FK</text>
+<text xml:space="preserve" text-anchor="start" x="246.21" y="-141" font-family="Microsoft YaHei" font-size="11.00">representative · created_at</text>
+<text xml:space="preserve" text-anchor="start" x="246.21" y="-127.8" font-family="Microsoft YaHei" font-size="11.00">attachment_name · attachment</text>
+</g>
+<!-- projects&#45;&gt;papers -->
+<g id="edge16" class="edge">
+<title>projects&#45;&gt;papers</title>
+<path fill="none" stroke="#506a68" d="M368.11,-269.62C363.58,-251.58 358.2,-230.15 353.44,-211.21"/>
+<polygon fill="#506a68" stroke="#506a68" points="355.83,-210.65 351.75,-204.45 351.08,-211.84 355.83,-210.65"/>
+<text xml:space="preserve" text-anchor="middle" x="365.36" y="-223.7" font-family="Microsoft YaHei" font-size="9.00">1:N</text>
+</g>
+</g>
+</svg>
