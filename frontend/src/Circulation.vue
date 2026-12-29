@@ -2,9 +2,9 @@
 import {ref,computed,onMounted,onUnmounted} from 'vue'
 import {ElMessage, ElMessageBox} from 'element-plus'
 import {api} from './api'
-const props=defineProps({staff:Boolean})
+const props=defineProps({staff:Boolean,initial:String})
 const snapshot=ref({copies:[],holds:[]}), readers=ref([]), selected=ref(0), person=ref(null)
-const search=ref(''), waiting=ref(false), error=ref(''), view=ref('all'), queueView=ref('current')
+const search=ref(props.initial||''), waiting=ref(false), error=ref(''), view=ref('all'), queueView=ref('current')
 const tags={free:'可借',loan:'借出',ready:'待取',repair:'维修',archived:'下架',waiting:'排队',expired:'已过期',cancelled:'已取消',claimed:'已领取'}
 const kinds={free:'success',ready:'warning',loan:'primary',repair:'danger',waiting:'info'}
 const active=h=>['ready','waiting'].includes(h.state)

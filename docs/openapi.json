@@ -2065,6 +2065,238 @@
           }
         }
       }
+    },
+    "/services": {
+      "get": {
+        "summary": "按角色查看借阅提醒、预约、想读和推荐",
+        "responses": {
+          "200": {
+            "description": "成功"
+          },
+          "403": {
+            "description": "角色无权使用"
+          },
+          "409": {
+            "description": "状态冲突或重复操作"
+          }
+        }
+      }
+    },
+    "/shelf/{id}": {
+      "put": {
+        "summary": "加入想读",
+        "responses": {
+          "200": {
+            "description": "成功"
+          },
+          "403": {
+            "description": "角色无权使用"
+          },
+          "409": {
+            "description": "状态冲突或重复操作"
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          }
+        ]
+      },
+      "delete": {
+        "summary": "移出想读",
+        "responses": {
+          "200": {
+            "description": "成功"
+          },
+          "403": {
+            "description": "角色无权使用"
+          },
+          "409": {
+            "description": "状态冲突或重复操作"
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          }
+        ]
+      }
+    },
+    "/suggestions": {
+      "get": {
+        "summary": "查看权限范围内的荐购",
+        "responses": {
+          "200": {
+            "description": "成功"
+          },
+          "403": {
+            "description": "角色无权使用"
+          },
+          "409": {
+            "description": "状态冲突或重复操作"
+          }
+        }
+      },
+      "post": {
+        "summary": "读者提交荐购",
+        "responses": {
+          "201": {
+            "description": "成功"
+          },
+          "403": {
+            "description": "角色无权使用"
+          },
+          "409": {
+            "description": "状态冲突或重复操作"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "title",
+                  "author",
+                  "reason"
+                ],
+                "properties": {
+                  "title": {
+                    "type": "string"
+                  },
+                  "author": {
+                    "type": "string"
+                  },
+                  "reason": {
+                    "type": "string"
+                  },
+                  "isbn": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/suggestions/{id}": {
+      "patch": {
+        "summary": "读者撤回或馆员回复",
+        "responses": {
+          "200": {
+            "description": "成功"
+          },
+          "403": {
+            "description": "角色无权使用"
+          },
+          "409": {
+            "description": "状态冲突或重复操作"
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "state"
+                ],
+                "properties": {
+                  "state": {
+                    "type": "string",
+                    "enum": [
+                      "withdrawn",
+                      "accepted",
+                      "declined"
+                    ]
+                  },
+                  "reply": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/loans/{id}/reminder": {
+      "post": {
+        "summary": "发送站内提醒",
+        "responses": {
+          "201": {
+            "description": "成功"
+          },
+          "403": {
+            "description": "角色无权使用"
+          },
+          "409": {
+            "description": "状态冲突或重复操作"
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          }
+        ]
+      },
+      "patch": {
+        "summary": "读者确认已读",
+        "responses": {
+          "200": {
+            "description": "成功"
+          },
+          "403": {
+            "description": "角色无权使用"
+          },
+          "409": {
+            "description": "状态冲突或重复操作"
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          }
+        ]
+      }
     }
   },
   "components": {

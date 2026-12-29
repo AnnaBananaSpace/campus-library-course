@@ -23,4 +23,10 @@ audit_logs [shape=record,margin=".19,.10",style=filled,fillcolor="#edf7f3",color
  projects [shape=record,label="{projects|id PK · title · category\lleader_id FK · status · budget\lstart_date · end_date · created_at\lattachment_name · attachment\l}"];
  papers [shape=record,label="{papers|id PK · title · authors · journal\lpublication_year · doi UQ · project_id FK\lrepresentative · created_at\lattachment_name · attachment\l}"];
  users -> projects [label="负责人 1:N"]; projects -> papers [label="1:N"];
+
+ reading_list [shape=record,label="{reading_list|reader_id PK FK · book_id PK FK\lsaved_at\l}"];
+ reminders [shape=record,label="{reminders|loan_id PK FK · sent_on PK\lsender_id FK · sent_at · seen_at\l}"];
+ suggestions [shape=record,label="{suggestions|id PK · reader_id FK · reviewer_id FK\ltitle · author · isbn · reason · state\lreply · submitted_at · decided_at\lactive_title (generated)\l}"];
+ users -> reading_list; books -> reading_list; loans -> reminders;
+ users -> reminders [label="发送人"]; users -> suggestions [label="读者 / 审核人"];
 }

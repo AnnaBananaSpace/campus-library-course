@@ -9,9 +9,17 @@
 - 借阅管理：按关联书名、ISBN、读者搜索，分类和借阅状态筛选，按借出日期排序。登记、改期、归还和管理员删除已归还记录。
 - 读者只看馆藏及自己的借阅。馆员管理图书和办理借还。管理员还可删除已归还的记录。库存按单册统计，扣除借出、留书、维修与退役单册。
 
+## 常用操作
+
+- 在任意业务页面按 Ctrl + K 输入书名、ISBN、作者或 C 开头的单册号。目录中的“单册”直接打开对应书目。馆员首页可直接登记借出。
+- 馆员在“到期管理”选择逾期或七天内到期，筛选读者，可导出当前清单为 CSV。站内提醒仅发送给该笔借阅的读者，同一笔每天最多一次。在借期间可以查看最近的提醒和已读状态。不会发送邮件或短信。
+- 读者在图书目录点击“＋ 想读”。“我的书房”显示待取、提醒、续借、想读清单。推荐排除已借过、已预约、已收藏和不可借的书，先匹配想读分类，再按全馆借阅次数排序。
+- 读者可提交或撤回待处理的荐购。馆员采纳或暂不采纳时须填写回复。采纳后可预填书名、作者与 ISBN 进入图书登记，补全出版信息等字段后保存。有 ISBN 的申请会按书号显示对应馆藏。未提供 ISBN 时不能自动匹配。
+- 旧库先停服备份，再执行 python db/upgrade.py。新库照常运行 db/seed.py --demo。tests/services_test.py 只在独立演示库运行，会创建提醒与荐购。
+
 ## 科研资源与成果归档
 
-管理员和馆员登录后可看到七个菜单。读者仍仅可使用目录、个人借阅与流通服务。科研档案仅供馆内工作人员管理。演示库附带 6 个模拟课题、12 篇模拟论文，不能作为真实科研成果引用。
+管理员和馆员登录后可看到九个菜单。读者可以使用我的书房、目录、个人借阅、流通工作台与新书荐购。科研档案仅供馆内工作人员管理。演示库附带 6 个模拟课题、12 篇模拟论文，不能作为真实科研成果引用。
 
 1. 在“科研项目”按名称、类别或状态筛选，点击开始日期切换排序。点击“古籍数字化与版本比对”，查看负责人、日期、预算、附件、创建时间和两篇关联论文。点击论文名可进入论文详情并返回项目。
 2. 在“论文成果”输入项目名，选择“只看代表作”，按发表年份切换顺序。新增或编辑时可设置项目归属、DOI、作者和期刊，上传 PDF。论文可不关联项目。已有论文的项目需要先解除关联才允许删除。
@@ -48,7 +56,7 @@
    .\.venv\Scripts\python.exe -m pip install -r backend\requirements.txt
    $env:LIBRARY_DATABASE_URL = 'mysql+pymysql://campus_app:ReplaceWithLocalDbPassword@localhost:3306/campus_library?charset=utf8mb4'
    $env:LIBRARY_JWT_SECRET = .\.venv\Scripts\python.exe -c "import secrets; print(secrets.token_urlsafe(48))"
-   $env:LIBRARY_ADMIN_PASSWORD = 'CampusDemo2026!'
+   $env:LIBRARY_ADMIN_PASSWORD = 'ReplaceWithYourOwnDemoPassword!'
    .\.venv\Scripts\python.exe db\seed.py --demo
    .\.venv\Scripts\python.exe backend\app.py
    ```
@@ -89,4 +97,4 @@
 
 ## 最新演示
 
-[查看更新版视频](../../releases/tag/v2.3-demo)
+[查看更新版视频](../../releases/tag/v2.4-demo)

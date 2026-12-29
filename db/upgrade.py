@@ -13,6 +13,9 @@ def migrate(conn, demo=False):
     for query in (root / "research.sql").read_text(encoding="utf8").split(";"):
         if query.strip():
             conn.execute(text(query))
+    for query in (root / "services.sql").read_text(encoding="utf-8-sig").split(";"):
+        if query.strip():
+            conn.execute(text(query))
     if demo and not rows(conn, "SELECT id FROM projects LIMIT 1"):
         for query in (root / "research_demo.sql").read_text(encoding="utf-8-sig").split(";"):
             if query.strip():

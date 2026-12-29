@@ -499,6 +499,12 @@ def create_app(config=None):
         import research
     research.register(app, prefix, authorized, audit, field, day, integer, json_data,
                       date_json, validate_pdf, Problem, all_rows)
+    if __package__:
+        from . import services
+    else:
+        import services
+    services.register(app, prefix, authorized, audit, flow, lock_book, lock_loan, field,
+                      json_data, date_json, normalize_isbn)
     flow.register(app,prefix,authorized,lock_book,lock_loan,audit,json_data,integer,date_json)
     return app
 

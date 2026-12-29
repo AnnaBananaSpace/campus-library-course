@@ -60,8 +60,8 @@ def main():
     call("/books", token="invalid", expected=401)
     call("/auth/login", "POST", dict(username="admin", password="invalid"), expected=401)
     admin, reader, reader2, librarian = (login(x) for x in ("admin", "reader", "reader2", "librarian"))
-    assert len(call("/auth/me", token=admin)[1]["menus"]) == 7
-    assert len(call("/auth/me", token=reader)[1]["menus"]) == 3
+    assert len(call("/auth/me", token=admin)[1]["menus"]) == 9
+    assert len(call("/auth/me", token=reader)[1]["menus"]) == 5
     call("/dashboard", token=reader, expected=403)
     call("/books", "POST", {}, reader, 403)
     record("登录、令牌校验及角色权限")

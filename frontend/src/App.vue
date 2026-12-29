@@ -2,6 +2,7 @@
 import { computed, onMounted, onUnmounted, reactive, ref } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { api } from './api'
+import Services from './Services.vue'
 import Research from './Research.vue'
 import Circulation from './Circulation.vue'
 import Dashboard from './Dashboard.vue'
@@ -14,6 +15,9 @@ const filters = reactive({ q: '', status: '', category: '', order: 'desc', page:
 const edit = ref(null), detail = ref(null), dialog = ref(''), uploadFile = ref()
 const staff = computed(() => ['admin', 'librarian'].includes(profile.value?.role))
 const descriptions = {
+  desk:'按到期时间跟进借阅，提醒读者并查看已读状态。',
+  shelf:'集中查看借阅期限、待取图书与想读清单。',
+  requests:'读者提交需求，馆员回复采购计划。采纳后仍需实际入库。',
   projects:'按负责人管理图书馆研究课题，跟踪经费、期限与关联成果。',
   papers:'检索论文、标记代表作和归档 PDF 全文。',
   research:'查看项目进度、近五年发表趋势和最近十条操作。',
@@ -25,8 +29,68 @@ const descriptions = {
 const statusName = { active: '在借', overdue: '逾期', returned: '已归还' }
 const statusType = { active: 'primary', overdue: 'danger', returned: 'success' }
 let refreshVersion = 0
+const initial=ref(''), quick=ref(''), saved=ref([]), notice=ref(0), generation=ref(0)
+const cards=ref(false), blocked=ref({})
+function viewMode(value){
+ cards.value=value
+ sessionStorage.setItem('libraryView:'+profile.value.id,value?'cards':'rows')
+}
+function holdLabel(book){
+ return book.archived?'已下架':blocked.value[book.id]||(book.available?'预约':'排队')
+}
+let serial=0, timer
+async function syncServices(){
+ if(!profile.value)return
+ const n=++serial
+ try{
+  const v=await api('/services')
+  if(n!==serial)return
+  saved.value=(v.saved||[]).map(x=>x.id)
+  blocked.value=Object.fromEntries([...(v.holds||[]).map(x=>[x.book_id,x.state==='ready'?'待取书':'已预约']),...v.loans.map(x=>[x.book_id,'在借'])])
+  notice.value=v.loans.filter(x=>staff.value?x.remaining<=7&&!x.reminded:x.sent_at&&!x.seen_at).length
+ }catch(e){if(n===serial)error.value=e.message}
+}
+async function collect(book){
+ const remove=saved.value.includes(book.id)
+ try{
+  await api('/shelf/'+book.id,{method:remove?'DELETE':'PUT'})
+  await syncServices()
+  ElMessage.success(remove?'已移出想读清单':'已加入我的书房')
+ }catch(e){ElMessage.error(e.message)}
+}
+function catalogue(x){
+ showBook()
+ Object.assign(edit.value,{title:x.title,author:x.author,isbn:x.isbn||''})
+}
+function locate(value){
+ initial.value=value
+ quick.value=''
+ if(tab.value==='circulation')generation.value++
+ else openTab('circulation',true)
+}
+async function find(){
+ const q=quick.value.trim()
+ if(!q)return
+ if(/^C\d{6,}$/i.test(q))return locate(q.toUpperCase())
+ if(tab.value!=='books')await openTab('books')
+ Object.assign(filters,{q,status:'active',category:''})
+ quick.value=''
+ await filter()
+}
+function keyboard(e){
+ if(profile.value&&(e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='k'&&!dialog.value&&!document.querySelector('.el-overlay:not([style*="display: none"])')){
+  e.preventDefault()
+  document.getElementById('quick-find')?.focus()
+ }
+}
+onMounted(()=>{
+ window.addEventListener('keydown',keyboard)
+ timer=setInterval(()=>{if(!document.hidden)syncServices()},60000)
+})
+onUnmounted(()=>{window.removeEventListener('keydown',keyboard);clearInterval(timer)})
 
 function logout() {
+  serial++;saved.value=[];blocked.value={};notice.value=0;initial.value=quick.value="";dashboard.value=null;detail.value=null
   refreshVersion++
   busy.value = false
   sessionStorage.removeItem('libraryToken')
@@ -39,8 +103,11 @@ async function beginSession() {
   const session = await api('/auth/me')
   const kinds = await api('/categories')
   profile.value = session.user
+  const mode=sessionStorage.getItem('libraryView:'+profile.value.id)
+  cards.value=mode?mode==='cards':!staff.value
   menus.value = session.menus
   categories.value = kinds.items
+  syncServices()
   await openTab(menus.value.some(row => row.code === location.hash.slice(1)) ? location.hash.slice(1) : menus.value[0].code)
 }
 async function login() {
@@ -63,7 +130,10 @@ onMounted(async () => {
   finally { loadingSession.value = false }
 })
 onUnmounted(() => window.removeEventListener('library-session-expired', expire))
-async function openTab(target) {
+async function openTab(target,keep=false) {
+  if(!keep)initial.value=''
+  generation.value++
+  if(target==='shelf'||target==='desk'||target==='dashboard'||target==='books')syncServices()
   if (target === tab.value) return refresh()
   tab.value = target
   history.replaceState(null, '', '#' + target)
@@ -78,7 +148,7 @@ async function refresh() {
   error.value = ''
   busy.value = true
   try {
-    if (['projects','papers','research','circulation'].includes(target)) return
+    if (['shelf','requests','desk','projects','papers','research','circulation'].includes(target)) return
     if (target === 'dashboard') {
       const result = await api('/dashboard')
       if (version === refreshVersion) dashboard.value = result
@@ -143,6 +213,7 @@ async function submitBook() {
   try {
     const result = await api(value.id ? '/books/' + value.id : '/books', { method: value.id ? 'PUT' : 'POST', data: value })
     edit.value.id = result.id
+    if(tab.value==="requests")generation.value++
     saved = true
     if (uploadFile.value) await api('/books/' + result.id + '/attachment', { method: 'POST', file: uploadFile.value })
     dialog.value = ''
@@ -204,7 +275,7 @@ async function submitLoan() {
 async function confirmAction(message, path, method, data) {
   try { await ElMessageBox.confirm(message, '确认操作', { confirmButtonText: '确认', cancelButtonText: '取消' }) }
   catch { return }
-  try { await api(path, { method, data }); ElMessage.success('操作已完成'); await refresh() }
+  try { const r=await api(path, { method, data }); ElMessage.success(r.state==='ready'?'已留书，48 小时内取书':r.state==='waiting'?'已加入排队':'操作已完成'); await refresh();syncServices() }
   catch (err) { ElMessage.error(err.message) }
 }
 const dialogTitles = { bookEdit: '图书信息', loanEdit: '借阅登记', bookDetail: '图书详情', loanDetail: '借阅详情' }
@@ -237,18 +308,26 @@ const dialogTitles = { bookEdit: '图书信息', loanEdit: '借阅登记', bookD
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <path v-if="menu.code === 'dashboard'" d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z"/>
             <path v-else-if="menu.code === 'books'" d="M5 4h13v16H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2m-2 13a2 2 0 0 1 2-2h12M8 8h6"/>
+            <path v-else-if="menu.code==='desk'" d="M4 17h16l-2-3V9a6 6 0 0 0-12 0v5zM10 20h4"/>
+            <path v-else-if="menu.code==='shelf'" d="M4 3h6v18H4zM12 5l5-1 4 15-5 1z"/>
+            <path v-else-if="menu.code==='requests'" d="M5 3h14v18l-7-4-7 4zM9 9h6m-3-3v6"/>
             <path v-else-if="menu.code==='projects'" d="M3 6h7l2 2h9v12H3zM3 10h18"/>
             <path v-else-if="menu.code==='papers'" d="M5 3h10l4 4v14H5zM9 11h6M9 15h6"/>
             <path v-else-if="menu.code==='research'" d="M3 3v18h18M8 16v-5m5 5V5m5 11V8"/>
             <path v-else-if="menu.code === 'circulation'" d="M3 7h17l-4-4M21 17H4l4 4M5 11v2m4-2v2m5-2v2m5-2v2"/>
             <path v-else d="M5 5h14v14H5zM8 9h8m-8 4h8m-8 3h4"/>
           </svg>
+          <span v-if="menu.code===(staff?'desk':'shelf')&&notice" class="num" aria-hidden="true">{{notice}}</span>
           {{ menu.code === 'loans' && !staff ? '我的借阅' : menu.label }}
         </button>
       </nav>
       <div class="session"><span class="avatar">{{ profile.display_name.slice(0,1) }}</span><div><strong>{{ profile.display_name }}</strong><span>{{ profile.role_label }}</span></div><button @click="logout" title="退出登录" aria-label="退出登录">退出</button></div>
     </aside>
     <main class="workspace">
+      <div class="quickbar">
+        <form @submit.prevent="find"><input id="quick-find" aria-label="全馆快搜" v-model="quick" placeholder="书名、作者、ISBN 或单册号" maxlength="160"><kbd v-if="!quick">Ctrl K</kbd><button>快搜</button></form>
+        <button class="notice" @click="openTab(staff?'desk':'shelf')">{{staff?'待提醒':'未读提醒'}} <b>{{notice}}</b></button>
+      </div>
       <header class="page-header"><div><h1>{{ tab === 'loans' && !staff ? '我的借阅' : menus.find(x => x.code === tab)?.label }}</h1><p>{{ descriptions[tab] }}</p></div>
         <el-button v-if="tab==='dashboard'" @click="refresh" :loading="busy">刷新数据</el-button>
         <el-button v-if="tab==='books' && staff" type="primary" @click="showBook()">＋ 新增图书</el-button>
@@ -256,17 +335,19 @@ const dialogTitles = { bookEdit: '图书信息', loanEdit: '借阅登记', bookD
       </header>
       <el-alert v-if="error" :title="error" type="error" :closable="false" show-icon class="page-error" />
       <div v-if="tab==='dashboard'" v-loading="busy">
+        <div class="shortcuts"><button @click="showLoan()">＋ 登记借出</button><button @click="openTab('desk')">到期跟进 →</button><button @click="openTab('requests')">处理荐购 →</button><button @click="openTab('circulation')">单册借还 →</button></div>
         <Dashboard v-if="dashboard" :data="dashboard" />
       </div>
+      <Services v-else-if="['shelf','desk','requests'].includes(tab)" :key="tab+generation" :page="tab" :staff="staff" @detail="id=>showDetail('books',id)" @catalogue="catalogue" @route="openTab" @updated="syncServices"/>
       <Research v-else-if="['projects','papers','research'].includes(tab)" :key="tab" :page="tab" />
-      <Circulation v-else-if="tab==='circulation'" :staff="staff" />
+      <Circulation :initial="initial" :key="generation" v-else-if="tab==='circulation'" :staff="staff" />
       <section v-else class="panel listing">
         <el-form class="filters" inline @submit.prevent="filter">
           <el-input v-model="filters.q" clearable :placeholder="tab==='books' ? '搜索书名、作者或 ISBN' : '搜索书名、ISBN 或读者'" aria-label="关键词" @clear="filter" />
-          <el-select v-model="filters.category" aria-label="按分类筛选" @change="filter">
+          <el-select v-model="filters.category" aria-label="按分类筛选" placeholder="全部分类" @change="filter">
             <el-option label="全部分类" value="" /><el-option v-for="row in categories" :key="row.id" :value="String(row.id)" :label="row.name" />
           </el-select>
-          <el-select v-model="filters.status" aria-label="按状态筛选" @change="filter">
+          <el-select v-model="filters.status" aria-label="按状态筛选" placeholder="全部状态" @change="filter">
             <el-option label="全部状态" value="" />
             <template v-if="tab==='books'"><el-option label="在架" value="active" /><el-option label="下架" value="archived" /></template>
             <template v-else><el-option v-for="(label,value) in statusName" :key="value" :label="label" :value="value" /></template>
@@ -274,9 +355,31 @@ const dialogTitles = { bookEdit: '图书信息', loanEdit: '借阅登记', bookD
           <el-select v-model="filters.order" aria-label="按日期排序" @change="filter">
             <el-option label="日期从新到旧" value="desc" /><el-option label="日期从旧到新" value="asc" />
           </el-select>
-          <el-button native-type="submit">查询</el-button>
+          <div style="display:flex;gap:4px"><el-button native-type="submit">查询</el-button><el-button @click="Object.assign(filters,{q:'',category:'',status:tab==='books'?'active':'',order:'desc'});filter()">重置</el-button></div>
         </el-form>
-        <el-table :key="tab" :data="items" v-loading="busy" empty-text="没有符合条件的记录" row-key="id">
+        <div class="catalog-switch" v-if="tab==='books'">
+          <span>共 {{total}} 种书目</span>
+          <el-button-group><el-button :type="cards?'primary':'default'" @click="viewMode(true)">卡片</el-button><el-button :type="!cards?'primary':'default'" @click="viewMode(false)">表格</el-button></el-button-group>
+        </div>
+        <div v-if="tab==='books'&&cards" class="catalog-grid" v-loading="busy">
+          <el-empty v-if="!items.length&&!busy" description="未找到书目，试试其他关键词或重置筛选"/>
+          <article v-for="book in items" :key="book.id" class="catalog-card">
+            <div class="book-body">
+              <div class="book-shape" :class="'tone'+book.category_id%5" aria-hidden="true"><span>{{book.category}}</span><i></i><small>{{book.published_on.slice(0,4)}}</small></div>
+              <div class="book-info">
+                <button class="book-link" @click="showDetail('books',book.id)">{{book.title}}</button>
+                <p>{{book.author}}</p><p>{{book.publisher}}</p>
+                <small>{{book.isbn}}</small>
+              </div>
+            </div>
+            <div class="catalog-actions"><span :class="{none:!book.available||book.archived}">{{book.archived?'已下架':book.available?'可借 '+book.available+' 册':'暂无空闲'}}</span>
+              <template v-if="staff"><el-button link @click="showBook(book)">编辑</el-button><el-button type="primary" plain @click="locate(book.isbn)">单册</el-button></template>
+              <template v-else><el-button link :disabled="!!book.archived&&!saved.includes(book.id)" @click="collect(book)">{{saved.includes(book.id)?'移出想读':'＋ 想读'}}</el-button>
+              <el-button type="primary" plain :disabled="!!book.archived||!!blocked[book.id]" @click="confirmAction('预约《'+book.title+'》？','/holds','POST',{book_id:book.id})">{{holdLabel(book)}}</el-button></template>
+            </div>
+          </article>
+        </div>
+        <el-table v-else :key="tab"  :data="items" v-loading="busy" empty-text="没有符合条件的记录" row-key="id">
           <el-table-column label="书名 / ISBN" min-width="190"><template #default="{row}"><button class="book-link" @click="showDetail(tab,row.id)">{{row.title}}</button><span class="isbn">{{row.isbn}}</span></template></el-table-column>
           <el-table-column prop="category" label="分类" min-width="95" />
           <template v-if="tab==='books'">
@@ -291,8 +394,12 @@ const dialogTitles = { bookEdit: '图书信息', loanEdit: '借阅登记', bookD
             <el-table-column prop="due_on" label="到期日期" min-width="108" />
             <el-table-column label="状态" width="88"><template #default="{row}"><el-tag :type="statusType[row.status]">{{statusName[row.status]}}</el-tag></template></el-table-column>
           </template>
-          <el-table-column v-if="staff" label="操作" :width="tab==='books' ? 125 : 158"><template #default="{row}">
-            <template v-if="tab==='books'"><el-button text type="primary" @click="showBook(row)">编辑</el-button><el-button text type="danger" @click="confirmAction('删除这条图书记录？','/books/'+row.id,'DELETE')">删除</el-button></template>
+          <el-table-column v-if="!staff&&tab==='books'" label="操作" width="146" fixed="right"><template #default="{row}">
+            <el-button link type="primary" :disabled="!!row.archived&&!saved.includes(row.id)" @click="collect(row)">{{saved.includes(row.id)?'移出想读':'＋ 想读'}}</el-button>
+            <el-button link :disabled="!!row.archived||!!blocked[row.id]" @click="confirmAction('预约《'+row.title+'》？','/holds','POST',{book_id:row.id})">{{holdLabel(row)}}</el-button>
+          </template></el-table-column>
+          <el-table-column v-if="staff" fixed="right" label="操作" :width="tab==='books' ? 178 : 158"><template #default="{row}">
+            <template v-if="tab==='books'"><el-button text type="primary" @click="locate(row.isbn)">单册</el-button><el-button text type="primary" @click="showBook(row)">编辑</el-button><el-button text type="danger" @click="confirmAction('删除这条图书记录？','/books/'+row.id,'DELETE')">删除</el-button></template>
             <template v-else>
               <el-button text type="primary" @click="showLoan(row)">编辑</el-button>
               <el-button v-if="!row.returned_on" text type="primary" @click="confirmAction('确认办理归还？','/loans/'+row.id,'PATCH',{return_book:true})">归还</el-button>
