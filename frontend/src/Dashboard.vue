@@ -11,7 +11,7 @@ echarts.use([LineChart, PieChart, BarChart, GridComponent, TooltipComponent, Can
 const line = ref(), pie = ref(), bar = ref()
 const plots = []
 let resize
-const palette = ['#007b68', '#5bbca4', '#e8a756', '#7f91bb', '#c98580']
+const palette = ['#087f85','#7461ed','#ff9860','#38bfa0','#e55a94','#528bfc']
 const stats = props.research ? [
   ['projects','科研项目','book'],['papers','论文总数','loans'],['active','进行中项目','active'],['this_year','今年发表','trend']
 ] : [
@@ -23,21 +23,22 @@ const stats = props.research ? [
 function render() {
   if (!plots.length) return
   const { trend, categories, ranking } = props.data
+  const fade=(a,b,x=0)=>new echarts.graphic.LinearGradient(0,0,x,1-x,[{offset:0,color:a},{offset:1,color:b}])
   const grid = { top: 31, bottom: 30, left: 42, right: 22 }
   const axis = { axisLine: { lineStyle: { color: '#ccdcd7' } }, axisLabel: { color: '#526762' } }
   plots[0].setOption({ color: palette, tooltip: { trigger: 'axis' }, grid,
     xAxis: { ...axis, type: 'category', data: trend.map(x => x.year) },
-    yAxis: { ...axis, type: 'value', minInterval: 1 },
+    yAxis: { ...axis, type: 'value', minInterval: 1, splitLine:{lineStyle:{type:'dashed',color:'#e3eaf3'}} },
     series: [{ type: 'line', data: trend.map(x => x.count), smooth: true, symbolSize: 8,
-      areaStyle: { color: '#5bbca436' }, lineStyle: { width: 3 } }] })
+      areaStyle: { color:fade('#18c5bd77','#5d85ff04') }, label:{show:true,position:'top',color:'#27526a',fontWeight:600},lineStyle: { width: 4,color:fade('#00ba99','#6857ef',1),shadowBlur:9,shadowColor:'#338eb833' } }] })
   plots[1].setOption({ color: palette, tooltip: { trigger: 'item' }, series: [{
-    type: 'pie', radius: ['43%', '68%'], center: ['50%','50%'], data: categories.filter(x => x.value),
-    label: { color: '#304d46', formatter: '{b}\n{c}' }, itemStyle: { borderWidth: 3, borderColor: '#fff' } }] })
+    type: 'pie', radius: ['51%', '74%'], center: ['50%','50%'], data: categories.filter(x => x.value),
+    label: { color: '#304d46', formatter: '{b}\n{c}' }, itemStyle: { borderRadius:6,borderWidth: 3, borderColor: '#fff' } }] })
   plots[2].setOption({ color: palette, tooltip: { trigger: 'axis' }, grid: { ...grid, left: 86 },
-    xAxis: { ...axis, type: 'value', minInterval: 1 },
+    xAxis: { ...axis, type: 'value', minInterval: 1, splitLine:{lineStyle:{type:'dashed',color:'#e3eaf3'}} },
     yAxis: { ...axis, type: 'category', inverse: true, data: ranking.map(x => x.name) },
-    series: [{ type: 'bar', barMaxWidth: 22, data: ranking.map(x => x.value),
-      itemStyle: { borderRadius: [0, 5, 5, 0] } }] })
+    series: [{ type: 'bar', showBackground:true,backgroundStyle:{color:'#f2f6fa',borderRadius:10},barMaxWidth: 17, data: ranking.map((x,i)=>({value:x.value,itemStyle:{color:i%2?fade('#6956ec','#ac91ff',1):fade('#007f82','#2edac0',1)}})),
+      itemStyle: { borderRadius: 10 } }] })
 }
 onMounted(() => {
   for (const node of [line.value, pie.value, bar.value]) plots.push(echarts.init(node))
@@ -65,7 +66,7 @@ onBeforeUnmount(() => { resize?.disconnect(); plots.forEach(plot => plot.dispose
   </div>
   <div class="plots">
     <section class="panel trend-panel"><h2>{{ research ? '近五年论文发表趋势' : '近五年借阅趋势' }}</h2><div ref="line" class="chart" aria-label="五年趋势折线图"></div></section>
-    <section class="panel"><h2>{{ research ? '项目类别分布' : '馆藏分类分布' }}</h2><div ref="pie" class="chart" aria-label="分类分布环形图"></div><p v-if="!data.categories.some(row => row.value)" class="empty-note">{{ research ? '暂无项目' : '暂无馆藏' }}</p></section>
+    <section class="panel"><h2>{{ research ? '项目类别分布' : '馆藏分类分布' }}</h2><div class="ring"><div v-if="data.categories.some(x=>x.value)" class="ring-text"><b>{{data.categories.reduce((a,x)=>a+Number(x.value),0)}}</b>{{research?'项目':'书目'}}</div><div ref="pie" class="chart" aria-label="分类分布环形图"></div></div><p v-if="!data.categories.some(row => row.value)" class="empty-note">{{ research ? '暂无项目' : '暂无馆藏' }}</p></section>
     <section class="panel ranking-panel"><h2>{{ research ? '负责人项目数量排行' : '责任人登记书目排行' }}</h2><div ref="bar" class="chart" aria-label="负责人排行柱状图"></div></section>
     <section class="panel recent">
       <h2>近期操作</h2>

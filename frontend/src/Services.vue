@@ -1,4 +1,5 @@
 <script setup>
+import BookJacket from './BookJacket.vue'
 import {ref,computed,onMounted} from 'vue'
 import {ElMessage,ElMessageBox} from 'element-plus'
 import {api} from './api'
@@ -16,7 +17,7 @@ const soon=x=>x.remaining>=0&&x.remaining<=7
 const unsent=x=>x.remaining<=7&&!x.reminded
 const tests={all:()=>true,overdue,soon,unsent}
 const buckets=computed(()=>Object.entries({all:'全部在借',overdue:'已逾期',soon:'七天内到期',unsent:'今日待提醒'}).map(([id,label])=>({id,label,count:data.value.loans.filter(tests[id]).length})))
-const loans=computed(()=>data.value.loans.filter(x=>tests[filter.value]?.(x)&&matches(x.title,x.isbn,x.reader,code(x.copy_id))))
+const loans=computed(()=>data.value.loans.filter(x=>tests[filter.value]?.(x)&&matches(x.title,x.isbn,x.reader,code(x.copy_id))).sort((a,b)=>a.remaining-b.remaining))
 const list=computed(()=>data.value.items.filter(x=>(filter.value==='all'||x.state===filter.value)&&matches(x.title,x.author,x.reader,x.isbn)))
 const readerSaved=computed(()=>data.value.saved.filter(x=>matches(x.title,x.author,x.category)))
 function current(id){
@@ -65,19 +66,27 @@ function exportList(){
 <div class="services" v-loading="busy">
 <el-alert v-if="error" type="error" :title="error" :closable="false"/>
 <template v-if="desk">
-<div class="buckets"><button v-for="x in buckets" :class="{on:filter===x.id}" :key="x.id" @click="filter=x.id"><span>{{x.label}}</span><strong>{{x.count}}</strong></button></div>
-<section class="panel">
-<div class="bar"><el-input v-model="q" clearable placeholder="读者、书名、单册号或 ISBN"/><el-button @click="load">刷新</el-button><el-button type="primary" :disabled="!loans.length" @click="exportList">导出清单（{{loans.length}}）</el-button></div>
-<el-table :data="loans" empty-text="当前条件下没有在借记录">
-<el-table-column label="单册 / 书名" min-width="175"><template #default="{row}"><button class="book-link" @click="emit('detail',row.book_id)">{{row.title}}</button><small>{{code(row.copy_id)}}</small></template></el-table-column>
-<el-table-column label="读者" prop="reader" min-width="100"/>
-<el-table-column label="到期日" min-width="130"><template #default="{row}"><span :class="{red:overdue(row)}">{{due(row)}}</span><small>{{row.due_on}}</small></template></el-table-column>
-<el-table-column label="站内提醒" min-width="155"><template #default="{row}">{{row.seen_at?'读者已读':row.sent_at?'等待读者查看':'尚未发送'}}<small>{{row.sent_at}}</small></template></el-table-column>
-<el-table-column label="操作" width="158"><template #default="{row}">
-<el-button link type="primary" :disabled="!unsent(row)" @click="act('/loans/'+row.id+'/reminder','POST',null,'已发送站内提醒','提醒'+row.reader+'归还《'+row.title+'》？')">{{row.reminded?'今日已提醒':row.remaining>7?'未到提醒期':'站内提醒'}}</el-button>
-<el-button link @click="act('/loans/'+row.id,'PATCH',{return_book:true},'已归还','确认已收到单册 '+code(row.copy_id)+'《'+row.title+'》？')">归还</el-button>
-</template></el-table-column>
-</el-table><p class="note">仅对逾期或七天内到期的借阅发送站内提醒。每笔每天一次，读者在「我的书房」查看。导出仅包含当前筛选结果。</p>
+<div class="buckets">
+<button v-for="(x,i) in buckets" :aria-pressed="filter===x.id" :class="{on:filter===x.id}" :key="x.id" @click="filter=x.id">
+<span>{{x.label}}</span><strong>{{x.count}}</strong>
+<svg aria-hidden="true" viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.7">
+<path :d="['M5 4h14v16H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2M3 18q0-2 2-2h14M8 8h7','M12 3 2 21h20ZM12 10v4m0 3v.2','M4 5h16v16H4ZM8 3v4m8-4v4M4 10h16M9 15l2 2 4-4','M5 11a7 7 0 0 1 14 0v3l2 4H3l2-4ZM10 21h4M12 2v2'][i]"/></svg>
+</button></div>
+<section class="panel follow">
+<div class="bar"><h2>{{buckets.find(x=>x.id===filter)?.label}}<small>{{loans.length}} 条 · 按到期日从早到晚</small></h2>
+<el-input v-model="q" clearable aria-label="检索借阅" placeholder="读者、书名、单册号或 ISBN"/><el-button @click="load">刷新</el-button><el-button type="primary" :disabled="!loans.length" @click="exportList">导出清单（{{loans.length}}）</el-button></div>
+<div class="dueRow headings"><span>书名 / 单册号</span><span>读者</span><span>到期情况</span><span>提醒进度</span><span>办理</span></div>
+<article v-for="row in loans" :key="row.id" class="dueRow">
+<div class="volume"><div class="miniBook"><BookJacket :book="row"/></div><div><button class="book-link" @click="emit('detail',row.book_id)">{{row.title}}</button><small>{{code(row.copy_id)}}</small></div></div>
+<span class="borrower">{{row.reader}}</span>
+<div><span class="deadline" :class="{expired:overdue(row),soon:soon(row)}">{{due(row)}}</span><small>{{row.due_on}} 到期</small></div>
+<div class="receipt" :class="{read:row.seen_at,needed:unsent(row)&&!row.sent_at}">{{row.seen_at?'读者已读':row.sent_at?'已发 · 待读':unsent(row)?'待发送':'未到提醒期'}}<small v-if="row.sent_at">{{row.sent_at}} 发送</small></div>
+<div class="actions"><el-button v-if="unsent(row)" type="primary" @click="act('/loans/'+row.id+'/reminder','POST',null,'已发送站内提醒','提醒'+row.reader+'归还《'+row.title+'》？')">站内提醒</el-button>
+<small v-else-if="row.reminded">今日已提醒</small>
+<el-button @click="act('/loans/'+row.id,'PATCH',{return_book:true},'已归还','确认已收到单册 '+code(row.copy_id)+'《'+row.title+'》？')">归还</el-button></div>
+</article>
+<el-empty v-if="!loans.length&&!busy" :image-size="70" :description="q?'未找到匹配的借阅记录':filter==='unsent'?'今天没有需要提醒的借阅':'当前分组暂无记录'"/>
+<p class="note">逾期或七天内到期可发送站内提醒，每笔每天一次。读者在「我的书房」查看。导出仅包含当前筛选结果。</p>
 </section>
 </template>
 <template v-else-if="requests">
@@ -85,7 +94,7 @@ function exportList(){
 <div class="bar"><el-input v-model="q" clearable placeholder="搜索书名、作者或 ISBN"/><el-select v-model="filter" style="width:130px"><el-option label="全部进度" value="all"/><el-option v-for="(s,k) in states" :value="k" :label="s" :key="k"/></el-select><el-button @click="load">刷新</el-button><el-button v-if="!staff" type="primary" @click="draft={title:'',author:'',isbn:'',reason:''}">提交荐购</el-button></div>
 <el-empty v-if="!list.length" :description="q||filter!=='all'?'没有符合条件的申请':staff?'暂无读者提交荐购':'没找到想读的书？提交书名和作者，馆员会在这里回复。'"/>
 <article v-for="x in list" :key="x.id" class="line">
-<div class="desc"><strong>{{x.title}}</strong>　<el-tag :type="x.state==='pending'?'warning':x.state==='accepted'?'success':'info'">{{states[x.state]}}</el-tag>
+<BookJacket :book="x"/><div class="desc"><strong>{{x.title}}</strong>　<el-tag :type="x.state==='pending'?'warning':x.state==='accepted'?'success':'info'">{{states[x.state]}}</el-tag>
 <small>{{x.author}}　{{x.isbn||'未填 ISBN'}}　·　{{x.reader}}　{{x.submitted_at}}</small>
 <p>{{x.reason}}</p><p class="reply" v-if="x.reply">{{x.reviewer}} · {{x.decided_at}}<br>{{x.reply}}</p></div>
 <el-button v-if="x.state==='pending'&&staff" @click="draft={id:x.id,title:x.title,state:'accepted',reply:''}">处理申请</el-button>
@@ -128,5 +137,26 @@ function exportList(){
 </div></template>
 <style scoped>
 .services{font-size:14px}.bar,.line,.banner{display:flex;align-items:center;gap:12px;flex-wrap:wrap}.bar{margin-bottom:16px}.bar .el-input{flex:1;min-width:170px}.bar .el-button,.line .el-button{margin-left:0}.buckets,.cols{display:grid;gap:16px;grid-template-columns:repeat(4,1fr);margin-bottom:18px}.buckets button{background:white;text-align:left;padding:17px 20px;border:1px solid #d9e8df;border-radius:12px;color:#45645d}.buckets button.on,.banner{background:#103f37;color:white}.buckets strong{display:block;font-size:28px;margin-top:5px}.buckets button:hover{border-color:#14987d}.line{padding:15px 0;border-bottom:1px solid #e8efec}.line:last-child{border:0}.desc{flex:1;min-width:140px;overflow-wrap:anywhere}.note,small{font-size:13px;display:block;color:#58706a;line-height:1.7;margin-top:6px}.red{color:#ac3928}.banner{justify-content:space-between;border-radius:15px;padding:24px 28px;margin-bottom:17px;background:linear-gradient(115deg,#103b35,#146656)}.banner h2{font-size:26px;margin:8px 0}.banner b,.banner span{color:#c5eee0}.cols{grid-template-columns:minmax(0,1.55fr) minmax(255px,1fr);align-items:start}.panel+.panel{margin-top:16px}.reply{padding:10px 12px;border-radius:8px;background:#eef7f3;line-height:1.65}.line p{margin-top:8px}.spine{padding:12px 14px;color:white;writing-mode:vertical-rl;border-left:4px solid #0002;border-radius:2px 6px 6px 2px;background:#39756b;letter-spacing:4px}.s1{background:#94644a}.s2{background:#456885}.s3{background:#675a7c}
-@media(max-width:940px){.cols{grid-template-columns:1fr}.buckets{grid-template-columns:repeat(2,1fr)}}
+
+
+.buckets button{--accent:#096b71;--wash:#d6f6ee;position:relative;border:1px solid #e2e9ef;border-radius:16px;background:linear-gradient(115deg,#fff,var(--wash));color:#425462;box-shadow:0 5px 16px #18324308}
+.buckets button:nth-child(2){--accent:#bc3944;--wash:#ffe2e4}
+.buckets button:nth-child(3){--accent:#ab5a09;--wash:#ffedcf}
+.buckets button:nth-child(4){--accent:#6548c6;--wash:#e8e2ff}
+.buckets button.on,.buckets button:hover{background:linear-gradient(115deg,#fff,var(--wash));border-color:var(--accent);color:var(--accent)}
+.buckets button.on{box-shadow:inset 0 0 0 1px var(--accent);font-weight:700}
+.buckets strong{color:var(--accent);font:700 30px Arial;margin-top:6px}
+.buckets svg{position:absolute;right:15px;top:calc(50% - 19px);width:38px;padding:8px;color:var(--accent);background:#ffffffbd;border-radius:12px}
+.follow{border:0;border-radius:17px;box-shadow:0 5px 18px #2036640c}
+.follow .bar h2{margin-right:auto}.follow .bar small{font-weight:400}
+.follow .bar .el-input{max-width:380px}
+.dueRow{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(90px,.8fr) minmax(126px,1fr) minmax(150px,1.15fr) 174px;align-items:center;gap:12px;padding:15px 14px;border-bottom:1px solid #e9eff4;overflow-wrap:anywhere;color:#33495e}
+.dueRow:hover{background:#f7fbfd}.headings,.headings:hover{background:#edf3f8;padding-block:12px;font-size:13px;font-weight:bold;border-radius:10px}.headings span:last-child{text-align:right}
+.volume,.actions{display:flex;align-items:center;gap:14px}.actions{justify-content:flex-end;gap:10px}.actions .el-button{margin:0}.actions small{margin:0}
+.volume .book-link{color:#153d58;font-size:15px;text-align:left}.deadline{background:#e4f7ef;color:#076a56;font-weight:bold;padding:4px 9px;border-radius:7px;font-size:13px}.expired{background:#ffeaed;color:#b12737}.soon{background:#fff1d9;color:#98530a}
+.receipt{color:#637381}.needed{color:#6548c6}.read{color:#00715c}.follow .note{margin-top:16px}
+
+
+
 </style>
+

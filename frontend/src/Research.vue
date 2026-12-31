@@ -20,7 +20,7 @@ const linked=x=>db.value.papers.filter(p=>p.project_id===x.id)
 const rows=computed(()=>db.value[props.page].filter(x=>{
  const p=projects?x:parent(x)
  return (!cat.value||cat.value===p?.category)&&(!state.value||state.value===p?.status)&&(!only.value||x.representative)&&
- [x.title,x.id,x.authors,x.doi,p?.title,p?.leader].join(' ').toLowerCase().includes(search.value.trim().toLowerCase())
+ [x.title,x.id,x.authors,x.doi,p?.title,p?.leader,...(projects?linked(x).flatMap(r=>[r.title,r.authors]):[])].join(' ').toLowerCase().includes(search.value.trim().toLowerCase())
 }).sort((a,b)=>{const key=projects?'start_date':'publication_year';return (desc.value?-1:1)*String(a[key]).localeCompare(String(b[key]))}))
 const summary=computed(()=>{
  const {projects:p,papers:r,year:y,logs,leaders}=db.value
@@ -59,15 +59,21 @@ async function download(x){
 }
 </script>
 <template>
-<section v-loading="busy">
+<section v-loading="busy" :class="{funds:projects}">
+<nav v-if="projects&&db" class="summaries" aria-label="按项目状态查看">
+<button v-for="(v,i) in ['',...states]" :key="v" :aria-pressed="(state||'')===v" @click="state=v">
+<span>{{v||'全部项目'}}</span><strong>{{db.projects.filter(x=>!v||x.status===v).length}}</strong>
+<svg viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><path :d="['M3 5h7l2 3h9v12H3ZM3 11h18','M4 19V5m0 14h16M8 14l4-5 3 2 5-7','M3 12a9 9 0 1 0 18 0 9 9 0 1 0-18 0M8 12l3 3 5-6','M3 12a9 9 0 1 0 18 0 9 9 0 1 0-18 0M12 7v6l4 2','M3 12a9 9 0 1 0 18 0 9 9 0 1 0-18 0M9 9l6 6M9 15l6-6'][i]"/></svg>
+</button></nav>
 <el-alert v-if="error" :title="error" type="error" :closable="false"/>
 <div class="tools"><el-button @click="load">刷新数据</el-button>
 <template v-if="page!=='research'">
 <el-input style="width:240px" v-model="search" clearable placeholder="项目名称、编号、论文或作者"/>
 <el-select v-model="cat" clearable placeholder="项目类别" style="width:125px"><el-option v-for="v in cats" :key="v" :value="v"/></el-select>
-<el-select v-model="state" clearable placeholder="项目状态" style="width:125px"><el-option v-for="v in states" :key="v" :value="v"/></el-select>
+<el-select v-if="!projects" v-model="state" clearable placeholder="项目状态" style="width:125px"><el-option v-for="v in states" :key="v" :value="v"/></el-select>
 <el-checkbox v-if="!projects" v-model="only">只看代表作</el-checkbox>
 <el-button @click="desc=!desc">{{projects?'开始日期':'发表年份'}} {{desc?'↓':'↑'}}</el-button>
+<el-button v-if="projects" @click="search=cat=state='';desc=true">重置</el-button>
 <el-button type="primary" @click="open(null)">新增{{label}}</el-button>
 </template></div>
 <template v-if="db">
@@ -79,14 +85,16 @@ async function download(x){
 <button class="name" @click="detail=x">{{x.title}}</button><div class="sub">{{projects?x.id:parent(x)?.title||'未关联项目'}}</div>
 </template></el-table-column>
 <template v-if="projects">
-<el-table-column prop="category" label="类别" width="80"/><el-table-column prop="leader" label="负责人" width="110"/>
-<el-table-column prop="start_date" label="开始日期" width="125"/>
-<el-table-column label="状态" width="90"><template #default="{row}"><el-tag :type="row.status==='进行中'?'success':'info'">{{row.status}}</el-tag></template></el-table-column>
-<el-table-column label="论文" width="65"><template #default="{row}">{{linked(row).length}}</template></el-table-column>
+<el-table-column label="类别" min-width="90"><template #default="{row}"><span class="tag" :class="'c'+cats.indexOf(row.category)">{{row.category}}</span></template></el-table-column>
+<el-table-column prop="leader" label="负责人" min-width="108"/>
+<el-table-column label="项目周期" min-width="125"><template #default="{row}">{{row.start_date}}<div class="sub">至 {{row.end_date}}</div></template></el-table-column>
+<el-table-column label="预算（万元）" align="right" min-width="115"><template #default="{row}"><b>{{Number(row.budget).toFixed(2)}}</b></template></el-table-column>
+<el-table-column label="状态" align="center" min-width="92"><template #default="{row}"><span class="phase" :class="'s'+states.indexOf(row.status)">{{row.status}}</span></template></el-table-column>
+<el-table-column label="关联论文" align="center" min-width="94"><template #default="{row}"><button class="papers" @click="detail=row">{{linked(row).length}} 篇 ›</button></template></el-table-column>
 </template>
 <template v-else><el-table-column prop="authors" label="作者" min-width="125"/><el-table-column prop="journal" label="期刊 / 会议" min-width="120"/>
 <el-table-column prop="publication_year" label="年份" width="75"/><el-table-column label="代表作" width="80"><template #default="{row}">{{row.representative?'★ 是':'—'}}</template></el-table-column></template>
-<el-table-column label="操作" width="140"><template #default="{row}"><el-button link type="primary" @click="open(row)">编辑</el-button><el-button link type="danger" @click="remove(row)">删除</el-button></template></el-table-column>
+<el-table-column label="操作" width="114" align="center"><template #default="{row}"><el-button link type="primary" @click="open(row)">编辑</el-button><el-button link type="danger" @click="remove(row)">删除</el-button></template></el-table-column>
 </el-table></div>
 <el-dialog :model-value="!!detail" @close="detail=null" title="档案详情" width="min(680px,94vw)">
 <template v-if="detail"><el-descriptions border :column="1"><template v-for="(v,k) in fields" :key="k">
@@ -116,4 +124,25 @@ async function download(x){
 </template></section></template>
 <style scoped>
 .tools{display:flex;align-items:center;flex-wrap:wrap;gap:12px;margin-bottom:18px}.tools .el-button{margin:0}.name{border:0;background:none;padding:0;color:#006957;text-align:left;font:inherit;font-weight:600;cursor:pointer}.sub{color:#657b76;font-size:12px}.research-form{display:grid;grid-template-columns:repeat(auto-fit,minmax(235px,1fr));gap:0 18px}.panel{padding:20px}.panel h2{margin:0 0 18px}
+
+.summaries{display:grid;grid-template-columns:repeat(5,1fr);gap:14px;margin-bottom:18px}
+.summaries button{--ink:#145576;--tint:#d8ecff;position:relative;text-align:left;padding:15px 20px;border-radius:16px;background:linear-gradient(115deg,#fff,var(--tint));border:1px solid #dfebed;box-shadow:0 4px 16px #1736560a;color:var(--ink);font-size:14px;cursor:pointer}
+.summaries button:nth-child(2){--ink:#00775f;--tint:#cdf7e8}
+.summaries button:nth-child(3){--ink:#6540bc;--tint:#e9e0ff}
+.summaries button:nth-child(4){--ink:#a6500d;--tint:#ffead0}
+.summaries button:nth-child(5){--ink:#85445b;--tint:#fae2ea}
+.summaries button[aria-pressed=true],.summaries button:hover{border-color:var(--ink);box-shadow:inset 0 0 0 1px var(--ink)}
+.summaries button strong{display:block;margin-top:5px;font:700 29px Arial}
+.summaries button svg{position:absolute;width:38px;height:38px;padding:8px;right:16px;top:calc(50% - 19px);background:#ffffffbf;border-radius:12px}
+.funds .tools{background:white;padding:14px 18px;border-radius:15px;box-shadow:0 4px 16px #1736560a}
+.funds .tools .el-input{order:-2;flex:1}.funds .tools .el-select{order:-1}.funds .tools button:first-child{order:1}.funds .tools button:last-child{order:2}
+.funds .panel{border:0;border-radius:17px;box-shadow:0 6px 22px #113a620b}
+.funds :deep(.el-table th.el-table__cell){background:#ebf2fa;color:#374e69}
+.funds :deep(.el-table){border-radius:10px;--el-table-border-color:#edf1f6;--el-table-row-hover-bg-color:#f3f9fc}
+.funds .name{color:#163955;font-size:15px}.funds .name:hover{text-decoration:underline}
+.tag,.papers{padding:4px 9px;border-radius:7px;font-size:13px;background:#e4edff;color:#345bbb;border:none}
+.c0{background:#f2e8ff;color:#693db3}.c1{background:#dcf6f2;color:#096b60}.c3{background:#ffeed9;color:#99560a}
+.phase{font-weight:600}.phase:before{content:'●';font-size:10px;margin-right:6px}.s0{color:#00785e}.s1{color:#6346aa}.s2{color:#b24c00}.s3{color:#875067}
+.papers{cursor:pointer;background:#edf4ff;font-weight:600}.papers:hover{background:#dce9ff}
 </style>
+

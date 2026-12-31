@@ -1,4 +1,5 @@
 <script setup>
+import BookJacket from './BookJacket.vue'
 import { computed, onMounted, onUnmounted, reactive, ref } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { api } from './api'
@@ -323,19 +324,36 @@ const dialogTitles = { bookEdit: '图书信息', loanEdit: '借阅登记', bookD
       </nav>
       <div class="session"><span class="avatar">{{ profile.display_name.slice(0,1) }}</span><div><strong>{{ profile.display_name }}</strong><span>{{ profile.role_label }}</span></div><button @click="logout" title="退出登录" aria-label="退出登录">退出</button></div>
     </aside>
-    <main class="workspace">
+    <main class="workspace" :class="{overview:tab==='dashboard',libraryView:tab==='books'}">
       <div class="quickbar">
         <form @submit.prevent="find"><input id="quick-find" aria-label="全馆快搜" v-model="quick" placeholder="书名、作者、ISBN 或单册号" maxlength="160"><kbd v-if="!quick">Ctrl K</kbd><button>快搜</button></form>
         <button class="notice" @click="openTab(staff?'desk':'shelf')">{{staff?'待提醒':'未读提醒'}} <b>{{notice}}</b></button>
       </div>
-      <header class="page-header"><div><h1>{{ tab === 'loans' && !staff ? '我的借阅' : menus.find(x => x.code === tab)?.label }}</h1><p>{{ descriptions[tab] }}</p></div>
+      <header class="page-header">
+        <svg v-if="tab==='books'" class="shelves" viewBox="0 0 380 110" aria-hidden="true">
+          <g v-for="(h,i) in [52,66,79,64,91,72,57,84,75,64,89,74,52,67,82,70]" :key="i" :transform="'translate('+(16+i*22)+' '+(100-h)+') skewX('+(i%5===2?-10:0)+')'">
+            <rect width="19" :height="h" rx="3" :fill="['#79e8cb','#8f95fa','#ffe3ac','#56bfd6','#edfaff'][i%5]"/>
+            <path d="M4 7H15M4 10H15M9 17V36" stroke="#133963" opacity=".62" stroke-width="2"/>
+            <circle cx="9" :cy="h-8" r="3" fill="#21497a"/>
+          </g>
+          <path d="M0 102H380" stroke="#bbfdee" stroke-width="3"/>
+        </svg>
+        <svg v-if="tab==='dashboard'" class="folio" viewBox="0 0 470 170" fill="none" aria-hidden="true">
+          <defs><linearGradient id="pages"><stop stop-color="#70ffda"/><stop offset=".48" stop-color="#fcffed"/><stop offset="1" stop-color="#afadff"/></linearGradient></defs>
+          <g stroke="url(#pages)" stroke-width="1.2">
+            <path v-for="n in 24" :key="n" :d="'M230 139 Q160 '+(120-n*4)+' '+(38+n*3)+' '+(123-n*4)+' Q175 '+(135-n*4.8)+' 230 139 Q280 '+(130-n*5)+' '+(425-n*3)+' '+(123-n*4)+' Q310 '+(115-n*4)+' 230 139'" :opacity=".19+n*.026"/>
+          </g>
+          <g fill="#fff5bf"><path v-for="n in 19" :key="n" d="M0 -5 Q0 0 4 0 Q0 0 0 5 Q0 0 -4 0 Q0 0 0 -5" :transform="'translate('+(60+n*83%340)+' '+(14+n*31%80)+') scale('+(n%4*.28+.35)+')'"/></g>
+        </svg>
+        <div><h1>{{ tab === 'loans' && !staff ? '我的借阅' : menus.find(x => x.code === tab)?.label }}</h1><p>{{ descriptions[tab] }}</p>
+        <div v-if="tab==='dashboard'" class="shortcuts" ><button @click="showLoan()">＋ 登记借出</button><button @click="openTab('desk')">到期跟进 →</button><button @click="openTab('requests')">处理荐购 →</button><button @click="openTab('circulation')">单册借还 →</button></div></div>
         <el-button v-if="tab==='dashboard'" @click="refresh" :loading="busy">刷新数据</el-button>
         <el-button v-if="tab==='books' && staff" type="primary" @click="showBook()">＋ 新增图书</el-button>
         <el-button v-if="tab==='loans' && staff" type="primary" @click="showLoan()">＋ 登记借阅</el-button>
       </header>
       <el-alert v-if="error" :title="error" type="error" :closable="false" show-icon class="page-error" />
       <div v-if="tab==='dashboard'" v-loading="busy">
-        <div class="shortcuts"><button @click="showLoan()">＋ 登记借出</button><button @click="openTab('desk')">到期跟进 →</button><button @click="openTab('requests')">处理荐购 →</button><button @click="openTab('circulation')">单册借还 →</button></div>
+
         <Dashboard v-if="dashboard" :data="dashboard" />
       </div>
       <Services v-else-if="['shelf','desk','requests'].includes(tab)" :key="tab+generation" :page="tab" :staff="staff" @detail="id=>showDetail('books',id)" @catalogue="catalogue" @route="openTab" @updated="syncServices"/>
@@ -358,14 +376,14 @@ const dialogTitles = { bookEdit: '图书信息', loanEdit: '借阅登记', bookD
           <div style="display:flex;gap:4px"><el-button native-type="submit">查询</el-button><el-button @click="Object.assign(filters,{q:'',category:'',status:tab==='books'?'active':'',order:'desc'});filter()">重置</el-button></div>
         </el-form>
         <div class="catalog-switch" v-if="tab==='books'">
-          <span>共 {{total}} 种书目</span>
+          <span>共 <b>{{total}}</b> 种书目</span>
           <el-button-group><el-button :type="cards?'primary':'default'" @click="viewMode(true)">卡片</el-button><el-button :type="!cards?'primary':'default'" @click="viewMode(false)">表格</el-button></el-button-group>
         </div>
         <div v-if="tab==='books'&&cards" class="catalog-grid" v-loading="busy">
           <el-empty v-if="!items.length&&!busy" description="未找到书目，试试其他关键词或重置筛选"/>
           <article v-for="book in items" :key="book.id" class="catalog-card">
             <div class="book-body">
-              <div class="book-shape" :class="'tone'+book.category_id%5" aria-hidden="true"><span>{{book.category}}</span><i></i><small>{{book.published_on.slice(0,4)}}</small></div>
+              <BookJacket :book="book"/>
               <div class="book-info">
                 <button class="book-link" @click="showDetail('books',book.id)">{{book.title}}</button>
                 <p>{{book.author}}</p><p>{{book.publisher}}</p>
@@ -380,12 +398,12 @@ const dialogTitles = { bookEdit: '图书信息', loanEdit: '借阅登记', bookD
           </article>
         </div>
         <el-table v-else :key="tab"  :data="items" v-loading="busy" empty-text="没有符合条件的记录" row-key="id">
-          <el-table-column label="书名 / ISBN" min-width="190"><template #default="{row}"><button class="book-link" @click="showDetail(tab,row.id)">{{row.title}}</button><span class="isbn">{{row.isbn}}</span></template></el-table-column>
-          <el-table-column prop="category" label="分类" min-width="95" />
+          <el-table-column label="书名 / ISBN" :min-width="tab==='books'?242:190"><template #default="{row}"><div class="titleCell"><div v-if="tab==='books'" class="miniBook"><BookJacket :book="row"/></div><div><button class="book-link" @click="showDetail(tab,row.id)">{{row.title}}</button><span class="isbn">{{row.isbn}}</span></div></div></template></el-table-column>
+          <el-table-column prop="category" label="分类" min-width="99"><template #default="{row}"><span :class="'genre tone-'+row.category_id%5">{{row.category}}</span></template></el-table-column>
           <template v-if="tab==='books'">
             <el-table-column prop="author" label="作者" min-width="110" show-overflow-tooltip />
             <el-table-column prop="published_on" label="出版日期" min-width="108" />
-            <el-table-column label="可借 / 馆藏" min-width="105"><template #default="{row}">{{row.archived ? '—' : row.available}} / {{row.stock_total}}</template></el-table-column>
+            <el-table-column label="可借 / 馆藏" min-width="105"><template #default="{row}">{{row.archived ? '—' : row.available}} / {{row.stock_total}}<div class="capacity" v-if="!row.archived"><i :style="{width:100*row.available/(row.stock_total||1)+'%'}"></i></div></template></el-table-column>
             <el-table-column label="状态" width="83"><template #default="{row}"><el-tag :type="row.archived ? 'info' : 'success'" effect="light">{{ row.archived ? '下架' : '在架' }}</el-tag></template></el-table-column>
           </template>
           <template v-else>
